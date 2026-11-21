@@ -1,0 +1,221 @@
+/* صابخونه — پولیش بصری بازار املاک (لایه‌ی روی marketplace.css)
+   تمرکز: هیرو و جستجو، کارت آگهی، گالری موزاییکی و صفحه‌ی جزئیات.
+   نکته: انتخابگرهای کارت زیر .market-card-wrap هستند تا صفحه‌ی «آگهی‌های من» تغییر نکند. */
+:root{
+  --pine:#0a3a35;
+  --pine-2:#0f4f48;
+  --jade:#17806f;
+  --mist:#eaf4f1;
+  --sand:#fdf1e0;
+  --saffron:#f0b24a;
+  --copper:#b45a0c;
+  --paper:#f3f6f5;
+  --ring:rgba(10,58,53,.09);
+  --lift:0 1px 2px rgba(10,58,53,.05),0 18px 36px -22px rgba(10,58,53,.45);
+  --lift-up:0 2px 4px rgba(10,58,53,.06),0 28px 48px -22px rgba(10,58,53,.55);
+  --skyline:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='640' height='180' viewBox='0 0 640 180'><g fill='%23ffffff' fill-opacity='.07'><rect x='0' y='96' width='46' height='84'/><rect x='52' y='52' width='38' height='128'/><rect x='96' y='116' width='58' height='64'/><rect x='160' y='34' width='34' height='146'/><rect x='200' y='84' width='62' height='96'/><rect x='268' y='64' width='40' height='116'/><rect x='314' y='108' width='50' height='72'/><rect x='370' y='22' width='30' height='158'/><rect x='406' y='76' width='56' height='104'/><rect x='468' y='102' width='42' height='78'/><rect x='516' y='46' width='36' height='134'/><rect x='558' y='90' width='82' height='90'/></g><g fill='%23f0b24a' fill-opacity='.5'><rect x='60' y='66' width='5' height='7'/><rect x='74' y='86' width='5' height='7'/><rect x='168' y='50' width='5' height='7'/><rect x='168' y='92' width='5' height='7'/><rect x='214' y='104' width='5' height='7'/><rect x='278' y='84' width='5' height='7'/><rect x='378' y='40' width='5' height='7'/><rect x='378' y='110' width='5' height='7'/><rect x='420' y='96' width='5' height='7'/><rect x='526' y='64' width='5' height='7'/><rect x='580' y='112' width='5' height='7'/></g></svg>");
+}
+body{background:var(--paper)}
+
+/* ───────── هدر ───────── */
+.top{background:rgba(255,255,255,.88);border-bottom-color:var(--ring)}
+.brand{color:var(--pine)}
+.nav a[aria-current="page"],.nav a:hover{background:var(--mist);color:var(--pine)}
+.btn{background:var(--jade);border-radius:14px}
+.btn:hover{background:var(--pine-2)}
+.btn.light{background:var(--mist);color:var(--pine)}
+
+/* ───────── هیرو + جستجوی همیشه‌باز ───────── */
+.hero{padding:40px 40px 40px;border-radius:28px;margin-bottom:20px;background:
+  var(--skyline) repeat-x left bottom/auto 190px,
+  radial-gradient(640px 320px at 100% 0%,rgba(80,200,175,.28),transparent 70%),
+  linear-gradient(160deg,var(--pine) 0%,#0c443e 60%,#11594f 100%)}
+.hero::after{display:none}
+.hero.has-search{padding-bottom:150px}
+.hero h1{max-width:18ch;font-size:clamp(28px,4.4vw,46px);font-weight:800;line-height:1.35;letter-spacing:0}
+.hero p{margin-top:10px;max-width:56ch;font-size:15px;color:#c6e3dc}
+.hero-types{margin-top:26px}
+.hero .seg{margin:0;gap:8px}
+.hero .seg a{padding:8px 18px;background:rgba(255,255,255,.1);color:#e3f3ef;border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(4px)}
+.hero .seg a:hover{background:rgba(255,255,255,.2);border-color:rgba(255,255,255,.4)}
+.hero .seg a[aria-current="true"]{background:#fff;border-color:#fff;color:var(--pine);font-weight:800}
+.hero-search{position:absolute;z-index:2;inset-inline:40px;bottom:30px;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 8px;background:#fff;border-radius:20px;box-shadow:0 24px 50px -18px rgba(0,0,0,.55)}
+.hero-search>.icon{flex:none;width:22px;height:22px;margin-inline-start:14px;color:var(--jade);stroke-width:2}
+.hero-search input{flex:1;min-width:0;border:0;background:transparent;padding:12px 4px;font:inherit;font-size:15px;color:var(--ink)}
+.hero-search input:focus{outline:0}
+.hero-search:focus-within{box-shadow:0 0 0 3px rgba(42,168,147,.45),0 24px 50px -18px rgba(0,0,0,.55)}
+.hero-search .btn{padding:13px 28px;border-radius:14px;font-size:14.5px}
+
+.search{margin-top:0;border-radius:20px;border:0;box-shadow:var(--lift)}
+.search summary{padding:13px 18px}
+.search summary>.icon{color:var(--jade)}
+.sum-text b{font-weight:700}
+
+.results-head{margin:26px 2px 16px;align-items:center}
+.results-head h2{font-size:21px;font-weight:800}
+.results-head span{padding:3px 12px;border-radius:999px;background:var(--mist);color:var(--pine);font-weight:700;font-size:12.5px}
+.sort select{border-radius:12px;padding:9px 12px}
+/* display را عمداً تنظیم نمی‌کنیم: marketplace.css آن را فقط زیر ۹۰۱px نشان می‌دهد */
+.map-toolbar{align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;color:var(--mute);font-size:12.5px}
+
+/* ───────── کارت آگهی ───────── */
+.grid{grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:22px}
+.market-card-wrap .card{padding:8px;border:0;border-radius:24px;background:#fff;box-shadow:0 0 0 1px var(--ring),var(--lift);transition:transform .25s cubic-bezier(.2,.8,.3,1),box-shadow .25s}
+.market-card-wrap a.card:hover{transform:translateY(-4px);box-shadow:0 0 0 1px rgba(23,128,111,.25),var(--lift-up)}
+.market-card-wrap .photo{aspect-ratio:5/4;border-radius:17px}
+.market-card-wrap .photo::after{height:42%;background:linear-gradient(transparent,rgba(5,28,25,.55))}
+.market-card-wrap a.card:hover .photo img{transform:scale(1.06)}
+.market-card-wrap .badge{top:10px;inset-inline-start:10px;display:inline-flex;align-items:center;gap:7px;padding:5px 13px 5px 11px;border:0;border-radius:999px;background:rgba(7,38,34,.7);color:#fff;font-size:12px;font-weight:700;backdrop-filter:blur(8px);box-shadow:none}
+.market-card-wrap .badge::before{content:"";width:7px;height:7px;border-radius:50%;background:#53e0b3}
+.market-card-wrap .badge.is-rent{background:rgba(7,38,34,.7)}
+.market-card-wrap .badge.is-rent::before{background:var(--saffron)}
+.market-card-wrap .badge.featured{inset-inline-start:auto;inset-inline-end:62px;background:var(--saffron);color:#3d2700}
+.market-card-wrap .badge.featured::before{background:#3d2700}
+.market-card-wrap .count{bottom:10px;inset-inline-end:10px;background:rgba(7,38,34,.62)}
+.market-card-wrap .card>.body{padding:15px 10px 8px}
+.market-card-wrap .body h3{font-size:16px;font-weight:800;line-height:1.7;margin-bottom:4px}
+.market-card-wrap .loc{justify-content:space-between;gap:10px;margin-bottom:14px;font-size:12.5px}
+.market-card-wrap .loc>span:first-child{display:inline-flex;align-items:center;gap:5px;min-width:0}
+.market-card-wrap .loc .ago{flex:none;font-size:12px;opacity:.85}
+.market-card-wrap .specs{margin:-2px 0 14px;padding:0;border:0;gap:0;color:var(--ink-2)}
+.market-card-wrap .specs span{padding-inline-end:14px;margin-inline-end:14px;border-inline-end:1px solid var(--line)}
+.market-card-wrap .specs span:last-child{border:0;margin:0;padding:0}
+.market-card-wrap .specs .icon{color:var(--jade)}
+.market-card-wrap .price{margin-top:auto;padding:12px 14px;border-radius:15px;background:var(--mist);color:var(--pine);font-size:17.5px;font-weight:800}
+.market-card-wrap .card.is-rent .price{background:var(--sand);color:#6e3a05}
+.market-card-wrap .price div{justify-content:space-between;gap:10px}
+.market-card-wrap .price div+div{margin-top:3px}
+.market-card-wrap .price small{color:inherit;opacity:.7;font-weight:500}
+.market-save-form{top:16px;inset-inline-end:16px}
+.market-save-btn{width:40px;height:40px;border:0;background:rgba(255,255,255,.94);backdrop-filter:blur(6px);box-shadow:0 4px 14px rgba(5,28,25,.28)}
+.market-save-btn:hover{background:#fff;color:var(--jade)}
+.empty{border-radius:24px;border-color:#c3d3ce;background:#fff}
+
+/* ───────── صفحه‌ی جزئیات ───────── */
+.rise{animation:none}
+.detail-main>.mosaic.rise,.detail-main>.gallery.rise{animation:rise .6s cubic-bezier(.22,.8,.3,1) both}
+.crumbs{font-size:12.5px}
+.detail{gap:30px}
+@media(min-width:1101px){.detail{grid-template-columns:minmax(0,1fr) 400px}}
+
+.titlebar{padding:6px 2px 22px;margin-bottom:0;background:none;border:0;box-shadow:none;overflow:visible}
+.titlebar::before{display:none}
+.titlebar h1{margin:14px 0 10px;font-size:clamp(24px,3vw,35px);font-weight:800;line-height:1.5;letter-spacing:0}
+.tag{padding:4px 13px}
+.tag.rent{background:var(--sand);color:#6e3a05}
+.chip-btn{background:#fff;border-color:var(--ring);box-shadow:0 1px 2px rgba(10,58,53,.05)}
+.meta{gap:6px 20px;font-size:13px}
+.meta-item .icon{color:var(--jade)}
+.highlights{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:0;margin:22px 0 0;padding:0;border:0;background:#fff;border-radius:20px;box-shadow:0 0 0 1px var(--ring),var(--lift);overflow:hidden}
+.highlights li{padding:16px 18px;column-gap:12px}
+.highlights li+li{border-inline-start:1px solid var(--line)}
+.hl-ic{width:40px;height:40px;border-radius:50%;background:var(--mist);color:var(--jade)}
+.highlights b{font-size:17px;font-weight:800}
+.highlights small{font-size:12.5px}
+
+/* گالری موزاییکی (دسکتاپ) — روی موبایل اسلایدر قبلی نمایش داده می‌شود */
+.mosaic{display:none}
+.mosaic .m{position:relative;display:block;padding:0;border:0;background:#cfe0db;overflow:hidden;cursor:zoom-in}
+.mosaic .m img{width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.2,.8,.3,1),filter .3s}
+.mosaic .m:hover img{transform:scale(1.045)}
+.mosaic .m:focus-visible{outline-offset:-4px}
+.m-more{position:absolute;inset:0;display:grid;place-items:center;background:rgba(5,28,25,.55);color:#fff;font-size:22px;font-weight:800;backdrop-filter:blur(2px)}
+.m-all{position:absolute;bottom:16px;inset-inline-start:16px;z-index:2;display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border:0;border-radius:999px;background:#fff;color:var(--pine);font:inherit;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 8px 22px rgba(5,28,25,.3);transition:transform .15s}
+.m-all:hover{transform:translateY(-2px)}
+@media(min-width:981px){
+  .detail-main>.gallery[data-gallery]{display:none}
+  .mosaic{position:relative;display:grid;gap:8px;height:clamp(360px,38vw,480px);margin-bottom:22px;border-radius:26px;overflow:hidden;box-shadow:var(--lift);grid-template-columns:repeat(4,1fr);grid-template-rows:1fr 1fr}
+  .mosaic[data-n="1"]{grid-template-columns:1fr;grid-template-rows:1fr}
+  .mosaic[data-n="1"] .m0{grid-row:auto}
+  .mosaic .m0{grid-column:1/3;grid-row:1/3}
+  .mosaic[data-n="2"] .m0{grid-column:1/2}
+  .mosaic[data-n="2"]{grid-template-columns:1fr 1fr;grid-template-rows:1fr}
+  .mosaic[data-n="2"] .m0{grid-row:auto}
+  .mosaic[data-n="3"]{grid-template-columns:2fr 1fr}
+  .mosaic[data-n="3"] .m0{grid-column:1;grid-row:1/3}
+}
+
+/* پنل‌ها */
+.panel{border:0;border-radius:22px;padding:26px 28px;box-shadow:0 0 0 1px var(--ring),0 10px 28px -22px rgba(10,58,53,.4)}
+.detail-main .panel h2{font-size:18px;font-weight:800;margin-bottom:8px}
+.detail-main .panel h2::before{display:none}
+.fact{background:var(--paper);border-radius:15px}
+.fact:hover{transform:none;background:var(--mist);border-color:transparent}
+.fact-ic{box-shadow:none;background:#fff;color:var(--jade)}
+.amenities li{background:var(--mist);color:var(--pine)}
+.desc{font-size:14.5px;line-height:2.2}
+.address{background:var(--paper)}
+.safety{background:var(--sand);box-shadow:none}
+.safety h2 .icon{color:var(--copper)}
+.safety li::marker{color:var(--copper)}
+.property-location-map{border-radius:18px}
+
+/* کارت قیمت و تماس */
+.aside{top:88px}
+.pricebox{border:0;border-radius:26px;box-shadow:0 0 0 1px var(--ring),var(--lift-up)}
+.pricebox-head{padding:26px 26px 22px;background:var(--skyline) repeat-x left bottom/auto 84px,radial-gradient(360px 200px at 100% 0%,rgba(80,200,175,.3),transparent 70%),linear-gradient(160deg,var(--pine),#0e4a43 70%)}
+.pricebox-head>small{font-size:12.5px;margin-bottom:10px}
+.pricebox-head .price{font-size:26px;font-weight:800;letter-spacing:0}
+.pricebox-head .price div{padding:10px 0}
+.per-meter{margin-top:14px;border-radius:12px;background:rgba(255,255,255,.1)}
+.pricebox-body{padding:22px 26px 26px}
+.avatar{background:var(--mist);color:var(--pine)}
+.pricebox .btn.lg{padding:16px 22px;border-radius:16px;font-size:15px;box-shadow:0 14px 26px -14px rgba(23,128,111,.9)}
+.report{border-radius:18px;border:0;box-shadow:0 0 0 1px var(--ring)}
+
+.similar{margin-top:44px}
+.more-link{color:var(--jade)}
+
+/* ───────── موبایل ───────── */
+@media(max-width:980px){
+  .pricebox-head{padding:16px 20px}
+  .highlights{margin-top:16px}
+  .mbar{border-top:0;box-shadow:0 -14px 34px -16px rgba(10,58,53,.4)}
+  .price-inline{background:var(--mist);color:var(--pine)}
+}
+@media(max-width:700px){
+  .hero{padding:22px 20px 24px;border-radius:22px;background:
+    var(--skyline) repeat-x left bottom/auto 110px,
+    radial-gradient(420px 240px at 100% 0%,rgba(80,200,175,.28),transparent 70%),
+    linear-gradient(160deg,var(--pine) 0%,#0c443e 60%,#11594f 100%)}
+  .hero.has-search{padding-bottom:96px}
+  .hero h1{font-size:26px;max-width:none}
+  .hero p{font-size:13px}
+  .hero-types{margin-top:16px}
+  .hero .seg{flex-wrap:nowrap;overflow-x:auto;margin-inline:-20px;padding:0 20px 2px;scrollbar-width:none}
+  .hero .seg::-webkit-scrollbar{display:none}
+  .hero .seg a{flex:none;white-space:nowrap}
+  .hero-search{inset-inline:14px;bottom:16px;padding:6px;border-radius:18px}
+  .hero-search>.icon{margin-inline-start:10px}
+  .hero-search .btn{padding:12px 18px}
+  .search{border-radius:18px}
+  .market-card-wrap .card{padding:6px;border-radius:20px;box-shadow:0 0 0 1px var(--ring),0 10px 24px -18px rgba(10,58,53,.5)}
+  .market-card-wrap .card .photo{flex:0 0 128px;width:128px;aspect-ratio:auto;min-height:156px;border-radius:15px}
+  .market-card-wrap .badge{top:7px;inset-inline-start:7px;padding:3px 10px 3px 8px;font-size:11.5px}
+  .market-card-wrap .badge.featured{display:none}
+  .market-card-wrap .card>.body{padding:6px 12px 6px 8px}
+  .grid{grid-template-columns:1fr;gap:12px}
+  .market-card-wrap .body h3{font-size:14.5px;padding-inline-end:48px}
+  .market-card-wrap .loc .ago{display:none}
+  .market-card-wrap .specs{margin-top:6px}
+  .market-card-wrap .specs span{padding-inline-end:9px;margin-inline-end:9px}
+  .market-card-wrap .price{padding:8px 11px;font-size:15px;border-radius:12px}
+  .market-save-form{top:12px;inset-inline-end:12px}
+  .market-save-btn{width:44px;height:44px}
+  .titlebar{padding-bottom:14px}
+  .titlebar h1{font-size:22px}
+  .highlights{grid-template-columns:1fr 1fr;border-radius:16px}
+  .highlights li{padding:12px 12px}
+  .highlights li:nth-child(odd){border-inline-start:0}
+  .highlights li:nth-child(n+3){border-top:1px solid var(--line)}
+  .panel{padding:18px;border-radius:18px}
+  .pricebox{border-radius:20px}
+}
+@media(prefers-reduced-motion:reduce){
+  .market-card-wrap a.card:hover,.m-all:hover{transform:none}
+  .mosaic .m:hover img,.market-card-wrap a.card:hover .photo img{transform:none}
+}
+
+/* ───────── عملکرد: اسکلتون ساکن تا لود عکس (بدون انیمیشن دائمی) ───────── */
+.market-card-wrap .photo.has-img{background:linear-gradient(110deg,#dbe8e4,#edf5f2 50%,#dbe8e4)}
+.market-card-wrap .photo.has-img img{background:#dbe8e4}

@@ -1,0 +1,178 @@
+@extends('layouts.marketplace')
+@section('title','آگهی‌های من')
+@push('head')<link rel="stylesheet" href="{{ asset('css/market-polish-pages.css') }}?v={{ @filemtime(public_path('css/market-polish-pages.css')) }}">@endpush
+@section('content')
+<section class="hero">
+    <h1>آگهی‌های من</h1>
+    <p>مدیریت آگهی‌ها و اعتبارهای حساب کاربری شما.</p>
+    <div class="actions">
+        <a class="btn light" href="{{ route('properties.create') }}">ثبت آگهی جدید</a>
+        <a class="btn light" href="{{ route('properties.inquiries.index') }}">پیام‌ها و گفتگوها</a>
+        <a class="btn light" href="{{ route('properties.wallet') }}">کیف پول و ارتقای حساب · {{ \App\Support\Fa::num($availableCredits) }} اعتبار</a>
+    </div>
+</section>
+
+@if(session('status'))<div class="notice" role="status">{{ session('status') }}</div>@endif
+@if(session('error'))<div class="error" role="alert">{{ session('error') }}</div>@endif
+
+@if(($performance['views'] ?? 0) > 0 || ($performance['phone_clicks'] ?? 0) > 0 || ($performance['inquiries'] ?? 0) > 0 || $listings->total() > 0)
+<section class="panel performance-panel" aria-labelledby="performance-title">
+    <div class="performance-heading">
+        <div><h2 id="performance-title">عملکرد آگهی‌های شما</h2><p class="muted">آمار تعامل مخاطبان با آگهی‌های فعال شما</p></div>
+        <span class="performance-period">۱۴ روز اخیر</span>
+    </div>
+    <div class="performance-cards">
+        <article><span class="performance-icon">◉</span><small>بازدید آگهی‌ها</small><strong>{{ \App\Support\Fa::num($performance['views']) }}</strong></article>
+        <article><span class="performance-icon">☎</span><small>کلیک روی تماس</small><strong>{{ \App\Support\Fa::num($performance['phone_clicks']) }}</strong></article>
+        <article><span class="performance-icon">▤</span><small>گفتگوهای شروع‌شده</small><strong>{{ \App\Support\Fa::num($performance['inquiries']) }}</strong></article>
+        <article><span class="performance-icon">↗</span><small>نرخ تبدیل بازدید به درخواست</small><strong>{{ \App\Support\Fa::num($performance['conversion_rate'] ?? 0) }}٪</strong></article>
+    </div>
+    <div class="performance-chart-wrap">
+        <h3>روند تعامل روزانه در ۱۴ روز اخیر</h3>
+        @php
+            $maxDailyActivity = max(1, (int) $dailyStats->max(fn ($day) => max($day->views, $day->phone_clicks, $day->inquiries)));
+        @endphp
+        @if($dailyStats->isNotEmpty())
+        <div class="performance-legend"><span><i class="views"></i>بازدید</span><span><i class="calls"></i>کلیک تماس</span><span><i class="inquiries"></i>گفتگو</span></div>
+        <div class="performance-chart" role="img" aria-label="نمودار روزانه بازدید، تماس و گفتگو در ۱۴ روز اخیر">
+            @foreach($dailyStats as $day)
+                <div class="performance-day" title="{{ \App\Support\Fa::digits(substr($day->stat_date, 5)) }} | بازدید: {{ \App\Support\Fa::num($day->views) }} | تماس: {{ \App\Support\Fa::num($day->phone_clicks) }} | گفتگو: {{ \App\Support\Fa::num($day->inquiries) }}">
+                    <div class="performance-bars">
+                        <span class="performance-bar views" style="height: {{ max(2, (int) round(($day->views / $maxDailyActivity) * 100)) }}%"></span>
+                        <span class="performance-bar calls" style="height: {{ max(2, (int) round(($day->phone_clicks / $maxDailyActivity) * 100)) }}%"></span>
+                        <span class="performance-bar inquiries" style="height: {{ max(2, (int) round(($day->inquiries / $maxDailyActivity) * 100)) }}%"></span>
+                    </div>
+                    <small>{{ \App\Support\Fa::digits(substr($day->stat_date, 8, 2)) }}</small>
+                </div>
+            @endforeach
+        </div>
+        <p class="muted performance-chart-note">هر گروه سه ستون، تعداد بازدید، کلیک تماس و گفتگوهای شروع‌شده در همان روز را نشان می‌دهد.</p>
+        @else
+        <p class="muted">هنوز داده‌ای برای نمایش نمودار ثبت نشده است. با بازدید مخاطبان، آمار این بخش به‌روز می‌شود.</p>
+        @endif
+    </div>
+</section>
+<style>
+.promotion-status{display:inline-flex;align-items:center;width:max-content;margin-top:8px;padding:5px 9px;border-radius:8px;background:#eef6f1;color:#287253;font-size:11px}.performance-panel{margin:0 0 24px}.performance-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}.performance-heading h2{margin:0 0 5px}.performance-heading p{margin:0}.performance-period{white-space:nowrap;border-radius:30px;padding:6px 11px;background:#eef6f1;color:#39745c;font-size:11px}.performance-cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px}.performance-cards article{display:grid;gap:7px;padding:16px;border:1px solid #e7eee9;border-radius:16px;background:#fbfdfb}.performance-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:11px;background:#eaf5ee;color:#247456;font-size:19px}.performance-cards small{color:#71847a;font-size:12px}.performance-cards strong{font-size:23px;color:#173f32;font-variant-numeric:tabular-nums}.performance-chart-wrap{margin-top:22px;padding-top:18px;border-top:1px solid #edf1ee}.performance-chart-wrap h3{font-size:14px;margin:0 0 14px}.performance-legend{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:10px;color:#71847a;font-size:11px}.performance-legend span{display:inline-flex;align-items:center;gap:5px}.performance-legend i{width:9px;height:9px;border-radius:3px;background:#23845e}.performance-legend i.calls{background:#e6a23c}.performance-legend i.inquiries{background:#6687c8}.performance-chart{height:130px;display:flex;align-items:stretch;gap:8px;padding:0 3px;border-bottom:1px solid #e5ece7}.performance-day{display:flex;flex:1;min-width:0;flex-direction:column;align-items:center;justify-content:flex-end;gap:6px}.performance-bars{height:100%;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:2px}.performance-bar{display:block;width:min(30%,10px);min-height:2px;border-radius:4px 4px 1px 1px;background:#23845e}.performance-bar.calls{background:#e6a23c}.performance-bar.inquiries{background:#6687c8}.performance-day small{font-size:10px;color:#809087}.performance-chart-note{font-size:11px;margin:10px 0 0}@media(max-width:520px){.performance-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.performance-cards article{padding:11px 9px}.performance-cards strong{font-size:19px}.performance-cards small{font-size:10px}.performance-heading h2{font-size:17px}}
+</style>
+@endif
+
+<section class="panel wallet-entry">
+    <div><h2>اعتبار و اشتراک ویژه</h2><p class="muted">برای خرید اعتبار، فعال‌سازی اشتراک ویژه، مشاهده پرداخت‌ها و گردش اعتبار وارد کیف پول شوید.</p></div>
+    <a class="btn" href="{{ route('properties.wallet') }}">ورود به کیف پول و ارتقای حساب</a>
+</section>
+
+<h2 class="section-title">آگهی‌های ثبت‌شده</h2>
+<section class="grid my-grid" aria-label="آگهی‌های من">
+    @forelse($listings as $listing)
+        @php
+            $photo = $listing->photoUrls()[0] ?? null;
+            $isExpired = $listing->status === 'expired' || ($listing->status === 'active' && $listing->expires_at && $listing->expires_at->isPast());
+            $statusLabel = $isExpired ? 'منقضی‌شده' : (['pending'=>'در انتظار تأیید','active'=>'فعال','closed'=>'غیرفعال','rejected'=>'رد شده','draft'=>'پیش‌نویس'][$listing->status] ?? $listing->status);
+            $statusClass = $isExpired ? 'closed' : $listing->status;
+        @endphp
+        <article class="card my-card">
+            <a class="photo @if($photo) has-img @endif" href="{{ route('properties.show',$listing) }}" aria-label="مشاهده آگهی {{ $listing->title }}">
+                <span class="badge st-{{ $statusClass }}">{{ $statusLabel }}</span>
+                @if($photo)<img src="{{ $photo }}" alt="" loading="lazy" decoding="async">@else<svg class="icon" aria-hidden="true"><use href="#i-image"/></svg>@endif
+            </a>
+            <div class="body">
+                <h3>{{ $listing->title }}</h3>
+                <div class="loc"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>{{ $listing->city }}@if($listing->neighborhood)، {{ $listing->neighborhood }}@endif</div>
+                <div class="price">
+                    @foreach($listing->priceRows(true) as $row)
+                        <div>@if($row['label'])<small>{{ $row['label'] }}</small>@endif<span>{{ $row['value'] }}</span></div>
+                    @endforeach
+                </div>
+                <div class="my-stats" aria-label="آمار آگهی">
+                    <span><span class="sr-only">{{ \App\Support\Fa::num($listing->views_count ?? 0) }} بازدید</span><b aria-hidden="true">{{ \App\Support\Fa::num($listing->views_count ?? 0) }}</b><i aria-hidden="true">بازدید</i></span>
+                    <span><span class="sr-only">{{ \App\Support\Fa::num($listing->phone_clicks_count ?? 0) }} کلیک تماس</span><b aria-hidden="true">{{ \App\Support\Fa::num($listing->phone_clicks_count ?? 0) }}</b><i aria-hidden="true">کلیک تماس</i></span>
+                    <span><span class="sr-only">{{ \App\Support\Fa::num($listing->inquiries_count ?? 0) }} درخواست</span><b aria-hidden="true">{{ \App\Support\Fa::num($listing->inquiries_count ?? 0) }}</b><i aria-hidden="true">درخواست</i></span>
+                </div>
+                <p class="my-conv">نرخ تبدیل بازدید به درخواست: <b>{{ \App\Support\Fa::num(($listing->views_count ?? 0) > 0 ? round(($listing->inquiries_count / $listing->views_count) * 100, 1) : 0) }}٪</b></p>
+                <a class="btn light block" href="{{ route('properties.inquiries.index', ['listing_id' => $listing->id]) }}">مدیریت درخواست‌های این آگهی</a>
+                @if($listing->expires_at)<div class="muted">{{ $isExpired ? 'منقضی‌شده در' : 'اعتبار تا' }} {{ \App\Support\Fa::date($listing->expires_at, 'Y/m/d H:i') }}</div>@endif
+                @if($listing->status === 'rejected' && $listing->moderation_note)<p class="muted">توضیح مدیریت: {{ $listing->moderation_note }}</p>@endif
+                @if($listing->featured_until && $listing->featured_until->isFuture())
+                    <div class="muted promotion-status">ویژه تا {{ \App\Support\Fa::date($listing->featured_until, 'Y/m/d') }}</div>
+                @endif
+                @if($listing->bumped_at)
+                    <div class="muted promotion-status">آخرین نردبان: {{ \App\Support\Fa::date($listing->bumped_at, 'Y/m/d H:i') }}</div>
+                @endif
+                <div class="card-actions">
+                    <a class="btn" href="{{ route('properties.edit',$listing) }}">ویرایش</a>
+                    <details class="more-menu">
+                        <summary class="btn light" aria-label="گزینه‌های بیشتر برای {{ $listing->title }}" aria-haspopup="menu">⋯</summary>
+                        <div class="menu" role="menu">
+                            <a role="menuitem" href="{{ route('properties.show',$listing) }}">مشاهده آگهی</a>
+                            @if(in_array($listing->status, ['active', 'expired'], true))
+                                <form method="POST" action="{{ route('properties.renew',$listing) }}" data-confirm="با تمدید، یک اعتبار از حساب شما کسر می‌شود. ادامه می‌دهید؟">@csrf<button role="menuitem" type="submit">تمدید آگهی</button></form>
+                            @endif
+                            @if($listing->status === 'active' && ! $isExpired)
+                                <form method="POST" action="{{ route('properties.feature',$listing) }}" data-confirm="برای ویژه‌سازی {{ $featuredDays }} روزه، {{ $featuredCreditCost }} اعتبار مصرف می‌شود. ادامه می‌دهید؟">@csrf<button role="menuitem" type="submit">{{ $listing->featured_until && $listing->featured_until->isFuture() ? 'تمدید ویژه‌سازی' : 'ویژه کردن آگهی' }} ({{ \App\Support\Fa::num($featuredCreditCost) }} اعتبار)</button></form>
+                                @php($canBump = ! $listing->bumped_at || $listing->bumped_at->lte(now()->subHours($bumpCooldownHours)))
+                                @if($canBump)
+                                    <form method="POST" action="{{ route('properties.bump',$listing) }}" data-confirm="برای نردبان آگهی {{ $bumpCreditCost }} اعتبار مصرف می‌شود. ادامه می‌دهید؟">@csrf<button role="menuitem" type="submit">نردبان آگهی ({{ \App\Support\Fa::num($bumpCreditCost) }} اعتبار)</button></form>
+                                @else
+                                    <span role="menuitem" aria-disabled="true">نردبان مجدد پس از {{ \App\Support\Fa::num($bumpCooldownHours) }} ساعت</span>
+                                @endif
+                                <form method="POST" action="{{ route('properties.close',$listing) }}">@csrf<button role="menuitem" type="submit">غیرفعال‌سازی</button></form>
+                            @endif
+                            <button role="menuitem" type="button" class="danger" data-delete-open data-action="{{ route('properties.destroy',$listing) }}" data-title="{{ $listing->title }}">حذف آگهی</button>
+                        </div>
+                    </details>
+                </div>
+            </div>
+        </article>
+    @empty
+        <div class="empty" style="grid-column:1/-1">
+            <div class="empty-ico"><svg class="icon" aria-hidden="true"><use href="#i-list"/></svg></div>
+            <h3>هنوز آگهی ثبت نکرده‌اید</h3>
+            <p class="muted">اولین آگهی‌تان را در چند دقیقه ثبت کنید؛ بعد از تأیید مدیریت در بازار املاک نمایش داده می‌شود و پیام خریداران همین‌جا می‌رسد.</p>
+            <div class="actions" style="justify-content:center"><a class="btn lg" href="{{ route('properties.create') }}"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>ثبت اولین آگهی</a><a class="btn light lg" href="{{ route('properties.index') }}">مشاهده آگهی‌های بازار</a></div>
+        </div>
+    @endforelse
+</section>
+
+<dialog class="confirm-dialog" id="delete-dialog" aria-labelledby="delete-title">
+    <form method="POST" id="delete-form" action="">
+        {{-- تأیید حذف با مودال خودِ صفحه (بدون وابستگی به ui.js که در لایه‌ی بازار بارگذاری نمی‌شود) --}}
+        @csrf
+        <input type="hidden" name="_method" value="DELETE">
+        <h2 id="delete-title">حذف آگهی؟</h2>
+        <p>آگهی «<b id="delete-name"></b>» و تصاویر آن برای همیشه حذف می‌شود و قابل بازگشت نیست.</p>
+        <div class="actions">
+            <button class="btn danger" type="submit">بله، حذف شود</button>
+            <button class="btn light" type="button" data-delete-cancel>انصراف</button>
+        </div>
+    </form>
+</dialog>
+<div class="pagination">{{ $listings->links() }}</div>
+@push('scripts')
+<script>
+(function () {
+    var dlg = document.getElementById('delete-dialog');
+    var form = document.getElementById('delete-form');
+    var name = document.getElementById('delete-name');
+    document.addEventListener('click', function (e) {
+        var open = e.target.closest('[data-delete-open]');
+        if (open) {
+            form.action = open.getAttribute('data-action');
+            name.textContent = open.getAttribute('data-title');
+            var menu = open.closest('details'); if (menu) menu.open = false;
+            if (dlg.showModal) { dlg.showModal(); } else { dlg.setAttribute('open', ''); }
+            return;
+        }
+        if (e.target.closest('[data-delete-cancel]')) { if (dlg.close) { dlg.close(); } else { dlg.removeAttribute('open'); } return; }
+        if (e.target === dlg && dlg.close) { dlg.close(); return; }
+        // بستن منوی «⋯» با کلیک بیرون از آن
+        document.querySelectorAll('.more-menu[open]').forEach(function (d) { if (!d.contains(e.target)) d.open = false; });
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        document.querySelectorAll('.more-menu[open]').forEach(function (d) { d.open = false; var s = d.querySelector('summary'); if (s) s.focus(); });
+    });
+})();
+</script>
+@endpush
+@endsection

@@ -1,0 +1,98 @@
+/* صابخونه — پولیش صفحه‌های ثانویه‌ی بازار: کیف پول، صندوق پیام و گفتگو.
+   بعد از wallet.css / chat.css لود می‌شود تا هم‌سبک market-polish.css باشد. */
+
+/* ───────── کیف پول ───────── */
+.wl-card{border-radius:28px;background:var(--skyline) repeat-x left bottom/auto 120px,radial-gradient(520px 260px at 100% 0%,rgba(80,200,175,.28),transparent 70%),linear-gradient(160deg,var(--pine),#0e4a43 70%);box-shadow:var(--lift-up)}
+.wl-card::after{display:none}
+.wl-card h1{font-weight:800}
+.wl-balance-num strong{font-size:58px;font-weight:800;letter-spacing:0}
+.wl-plan-chip.is-pro{border-color:var(--saffron);background:rgba(240,178,74,.2);color:#ffe7bb}
+.wl-btn{border-radius:14px}
+.wl-btn-solid{color:var(--pine)}
+.wl-section{border:0;border-radius:24px;box-shadow:0 0 0 1px var(--ring),var(--lift)}
+.wl-head h2{font-weight:800}
+.wl-badge{background:var(--mist);color:var(--pine)}
+.wl-section .wl-btn-solid{background:var(--jade);box-shadow:0 12px 22px -14px rgba(23,128,111,.9)}
+.wl-section .wl-btn-solid:hover{background:var(--pine-2)}
+.wl-section .wl-btn-outline{border-color:#bcd5cf;color:var(--pine)}
+.wl-section .wl-btn-outline:hover{background:var(--mist)}
+.wl-plan,.wl-package{border:0;border-radius:22px;background:var(--paper);box-shadow:0 0 0 1px var(--ring)}
+.wl-plan:hover,.wl-package:hover{border:0;box-shadow:0 0 0 1px rgba(23,128,111,.3),var(--lift-up)}
+.wl-plan.is-best,.wl-package.is-best{border:0;background:#fff;box-shadow:0 0 0 2px var(--jade),var(--lift)}
+.wl-ribbon{background:var(--saffron);color:#3d2700;box-shadow:0 8px 16px -8px rgba(180,90,12,.6)}
+.wl-tabs{background:var(--mist)}
+.wl-tabs button[aria-selected=true]{background:var(--pine);color:#fff;box-shadow:0 6px 14px -8px rgba(10,58,53,.8)}
+.wl-pay{border:0;border-radius:20px;box-shadow:0 0 0 1px var(--ring)}
+.wl-gateway input:checked+span{border-color:var(--jade);background:var(--mist);color:var(--pine)}
+.wl-empty{border-radius:18px;border-color:#c3d3ce;background:var(--paper)}
+
+/* ───────── صندوق پیام ───────── */
+.inbox-head h1{font-weight:800}
+.inbox{border:0;border-radius:24px;box-shadow:0 0 0 1px var(--ring),var(--lift)}
+.convo{padding:16px 20px;border-bottom-color:#edf2f0}
+.convo:hover{background:var(--paper)}
+.convo.is-unread{background:#f1faf7}
+.convo.is-unread::before{content:"";position:absolute;inset-block:18px;inset-inline-start:7px;width:4px;border-radius:999px;background:var(--jade)}
+.convo-thumb .ph{border-radius:16px}
+.convo-thumb .av{background:var(--pine)}
+.convo-badge{background:var(--jade)}
+.convo-call{background:var(--mist);color:var(--pine)}
+.lead-filters,.lead-follow-up-overview{border-radius:20px}
+
+/* ───────── گفتگو ───────── */
+.chat-top{background:rgba(255,255,255,.9);backdrop-filter:blur(10px)}
+.avatar{background:linear-gradient(135deg,var(--jade),var(--pine))}
+.chat-thread{background:var(--paper)}
+.msg{border-radius:20px}
+.msg.mine{background:linear-gradient(135deg,var(--jade),var(--pine-2));box-shadow:0 8px 18px -12px rgba(10,58,53,.7)}
+.msg.theirs{border:0;box-shadow:0 0 0 1px var(--ring),0 6px 14px -12px rgba(10,58,53,.5)}
+.composer textarea{border-radius:22px;border-color:#d3dfdb;background:var(--paper);padding-inline:16px}
+.composer textarea:focus{border-color:var(--jade);box-shadow:0 0 0 4px rgba(23,128,111,.16)}
+.attach{background:var(--mist);color:var(--pine)}
+.send{background:var(--jade);box-shadow:0 10px 18px -10px rgba(23,128,111,.9)}
+.send:hover:not(:disabled){background:var(--pine-2)}
+.chat-call{background:var(--mist);color:var(--pine)}
+
+@media(max-width:700px){
+  .wl-balance-num strong{font-size:46px}
+  .wl-card{border-radius:22px}
+  .inbox{border-radius:20px}
+  .convo{padding:14px 14px}
+}
+
+/* ───────── آگهی‌های من ───────── */
+.hero .actions .btn.light{padding:10px 18px;border-radius:999px;font-size:13px}
+.performance-panel{border-radius:24px}
+.performance-panel .performance-cards article{border:0;border-radius:18px;background:var(--paper);gap:6px}
+.performance-panel .performance-icon{border-radius:50%;background:#fff;color:var(--jade);font-size:16px}
+.performance-panel .performance-cards strong{font-size:26px;font-weight:800;color:var(--pine)}
+.performance-panel .performance-period{background:var(--mist);color:var(--pine);font-weight:700}
+.wallet-entry{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;background:var(--skyline) repeat-x left bottom/auto 90px,linear-gradient(160deg,var(--pine),#0e4a43);color:#fff;box-shadow:var(--lift)}
+.wallet-entry h2{color:#fff;margin-bottom:4px}
+.wallet-entry .muted{color:#bfe3db;max-width:56ch}
+.wallet-entry .btn{background:#fff;color:var(--pine)}
+.wallet-entry .btn:hover{background:var(--mist)}
+.section-title{font-size:20px;font-weight:800;margin:30px 2px 16px}
+.my-grid{align-items:start}
+.my-card{padding:8px;border:0;border-radius:24px;box-shadow:0 0 0 1px var(--ring),var(--lift)}
+.my-card .photo{display:grid;aspect-ratio:16/10;border-radius:17px}
+.my-card .badge{display:inline-flex;align-items:center;gap:7px;padding:5px 13px 5px 11px;border:0;border-radius:999px;font-size:12px;font-weight:700;box-shadow:none}
+.my-card .badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.my-card .badge.st-active{background:#e1f6ee;color:#0d6b4d}
+.my-card .badge.st-pending{background:#fff1d6;color:#8a5a08}
+.my-card .badge.st-closed,.my-card .badge.st-draft{background:#e9eef4;color:#445a73}
+.my-card .badge.st-rejected{background:#fde7e4;color:#a32115}
+.my-card>.body{padding:15px 10px 10px}
+.my-card .body h3{font-size:16px;font-weight:800}
+.my-card .price{margin-top:12px;padding:11px 14px;border-radius:15px;background:var(--mist);color:var(--pine);font-size:16.5px;font-weight:800}
+.my-card .price div{justify-content:space-between}
+.my-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.my-stats>span{display:grid;gap:0;padding:9px 6px;border-radius:14px;background:var(--paper);text-align:center;color:var(--mute);font-size:11.5px;line-height:1.6}
+.my-stats i{font-style:normal}
+.my-stats b{color:var(--pine);font-size:18px;font-weight:800;line-height:1.5}
+.my-conv{margin:8px 2px 12px;color:var(--mute);font-size:12px}
+.my-conv b{color:var(--ink-2)}
+.my-card .btn.block{margin-bottom:6px}
+.promotion-status{background:var(--sand)!important;color:#6e3a05!important;font-weight:600}
+.card-actions>.btn:first-child{border-radius:14px}
+.more-menu .menu{border-radius:16px;border:0;box-shadow:0 0 0 1px var(--ring),var(--lift-up)}

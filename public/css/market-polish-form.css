@@ -1,0 +1,39 @@
+/* صابخونه — پولیش فرم ثبت/ویرایش آگهی (بعد از market-polish.css لود می‌شود) */
+/* ───────── فرم ثبت و ویرایش آگهی ───────── */
+.main{counter-reset:fstep}
+.form-steps{position:sticky;top:66px;z-index:25;display:flex;gap:6px;margin:0 0 18px;padding:8px;overflow-x:auto;scrollbar-width:none;background:rgba(255,255,255,.9);backdrop-filter:saturate(1.4) blur(12px);border-radius:18px;box-shadow:0 0 0 1px var(--ring),0 12px 28px -20px rgba(10,58,53,.5)}
+.form-steps::-webkit-scrollbar{display:none}
+.form-steps[hidden]{display:none}
+.form-steps a{flex:none;display:inline-flex;align-items:center;gap:9px;padding:8px 16px 8px 14px;border-radius:999px;color:var(--ink-2);font-size:13px;font-weight:600;transition:background .15s,color .15s}
+.form-steps a i{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--paper);color:var(--mute);font-style:normal;font-size:12px;font-weight:800;transition:background .15s,color .15s}
+.form-steps a:hover{background:var(--mist)}
+.form-steps a[aria-current="step"]{background:var(--pine);color:#fff}
+.form-steps a[aria-current="step"] i{background:var(--saffron);color:#3d2700}
+.listing-form .form-card,.form-card{padding:26px 28px;border:0;border-radius:24px;box-shadow:0 0 0 1px var(--ring),var(--lift);scroll-margin-top:140px}
+.form-card:not([hidden]) .step{counter-increment:fstep;font-size:0}
+@counter-style fa-digits{system:numeric;symbols:'۰' '۱' '۲' '۳' '۴' '۵' '۶' '۷' '۸' '۹'}
+.form-card .step::before{content:counter(fstep,fa-digits);font-size:14px}
+.form-card h2{gap:12px;margin-bottom:18px;font-size:18px;font-weight:800;color:var(--pine)}
+.form-card .step{display:inline-grid;place-items:center;flex:none;width:34px;height:34px;border-radius:50%;line-height:1;background:var(--pine);color:#fff;font-weight:800}
+.form-intro{border-radius:18px;background:var(--sand);color:#6e3a05}
+.field{font-size:13px;color:var(--ink)}
+.field input,.field select,.field textarea{padding:13px 14px;border:1px solid #d3dfdb;border-radius:14px;background:#fbfdfc;font-size:14px;transition:border-color .15s,box-shadow .15s,background .15s}
+.field input:hover,.field select:hover,.field textarea:hover{border-color:#b4cbc4}
+.field input:focus,.field select:focus,.field textarea:focus{background:#fff;border-color:var(--jade);box-shadow:0 0 0 4px rgba(23,128,111,.16)}
+.field textarea{min-height:150px;line-height:2}
+.affix.has-suffix input{padding-inline-end:68px}
+.affix .suffix{inset-inline-end:14px;padding:3px 10px;margin-block:auto;height:26px;border-radius:999px;background:var(--mist);color:var(--pine);font-weight:600}
+.check{padding:4px 2px}
+.dropzone{padding:34px 16px;border:2px dashed #a9c7bf;border-radius:20px;background:linear-gradient(180deg,#f8fcfb,var(--mist))}
+.dropzone:hover,.dropzone.is-over{border-color:var(--jade);background:var(--mist)}
+.dropzone .icon{width:44px;height:44px;padding:10px;border-radius:50%;background:#fff;box-shadow:var(--lift)}
+.photo-counter{background:var(--mist);color:var(--pine)}
+.ph-item{border-radius:16px;border:0;box-shadow:0 0 0 1px var(--ring)}
+.ph-item.is-cover{box-shadow:0 0 0 3px var(--jade)}
+.ph-badge{background:var(--jade)}
+.listing-form .form-actions{border-radius:20px;background:rgba(255,255,255,.92);backdrop-filter:blur(12px);box-shadow:0 0 0 1px var(--ring),0 -10px 30px -16px rgba(10,58,53,.45)}
+@media(max-width:700px){
+  .form-steps{top:58px;margin-inline:-4px;border-radius:16px}
+  .listing-form .form-card,.form-card{padding:18px;border-radius:20px}
+  .form-card h2{font-size:16.5px}
+}
