@@ -34,10 +34,11 @@ class NotificationChannelPreferencesTest extends TestCase
         $service = app(NotificationChannelPreferences::class);
 
         $service->save($user, ['task_created' => 'both']);
-        $service->save($admin, ['task_created' => 'bale']);
+        $service->save($admin, ['admin_alert' => 'bale']);
 
         $this->assertSame('both', $service->channel($user->fresh(), 'task_created'));
-        $this->assertSame('bale', $service->channel($admin->fresh(), 'task_created'));
+        $this->assertSame('bale', $service->channel($admin->fresh(), 'admin_alert'));
+        $this->assertSame('telegram', $service->channel($admin->fresh(), 'admin_alert_unknown'));
         $this->assertSame('sms', $service->channel($user->fresh(), 'receipt_approved'));
     }
 
