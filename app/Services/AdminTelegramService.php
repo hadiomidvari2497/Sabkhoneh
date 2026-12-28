@@ -1,0 +1,179 @@
+<?php
+
+namespace App\Services;
+
+use App\Exceptions\OtpException;
+use App\Models\AdminUser;
+use App\Models\LoginOtp;
+use App\Services\Sms\SmsSender;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Throwable;
+
+class AdminTelegramService
+{
+    public function __construct(private readonly SmsSender $sms) {}
+
+    public function configured(): bool
+    {
+        return filled(config('telegram.bot_token'));
+    }
+
+    public function hasSuperAdminRecipients(): bool
+    {
+        return $this->configured() && AdminUser::query()->where('is_super', true)
+            ->where('status', 'active')->whereNotNull('telegram_chat_id')
+            ->whereNotNull('telegram_verified_at')->exists();
+    }
+
+    public function createLink(AdminUser $admin): string
+    {
+        $username = (string) ($this->api('getMe')['result']['username'] ?? '');
+        if ($username === '') {
+            throw new \RuntimeException('Telegram bot username was not returned.');
+        }
+        $token = rtrim(strtr(base64_encode(random_bytes(24)), '+/', '-_'), '=');
+        Cache::put($this->linkKey($token), $admin->id, now()->addMinutes((int) config('telegram.link_ttl_minutes', 10)));
+
+        return 'https://t.me/'.$username.'?start='.$token;
+    }
+
+    /**
+     * Uses getUpdates polling, so this bot must not have a webhook configured.
+     * The administrator opens the one-time deep link, presses Start, then confirms here.
+     */
+    public function completeLink(AdminUser $admin): bool
+    {
+        $offset = (int) Cache::get('admin-telegram:update-offset', 0);
+        $updates = $this->api('getUpdates', ['offset' => $offset, 'timeout' => 0, 'allowed_updates' => ['message']])['result'] ?? [];
+        $nextOffset = $offset;
+
+        foreach ($updates as $update) {
+            $nextOffset = max($nextOffset, ((int) ($update['update_id'] ?? 0)) + 1);
+            $message = $update['message'] ?? [];
+            $text = trim((string) ($message['text'] ?? ''));
+            if (! preg_match('/^\/start(?:@\w+)?\s+([A-Za-z0-9_-]{20,80})$/', $text, $matches)) {
+                continue;
+            }
+
+            $cacheKey = $this->linkKey($matches[1]);
+            $ownerId = Cache::get($cacheKey);
+            $chatId = $message['chat']['id'] ?? null;
+            if ((int) $ownerId !== (int) $admin->id || ! is_scalar($chatId)) {
+                continue;
+            }
+
+            Cache::forget($cacheKey);
+            $admin->forceFill([
+                'telegram_chat_id' => (string) $chatId,
+                'telegram_verified_at' => now(),
+                'two_factor_telegram_enabled' => false,
+            ])->save();
+            Cache::put('admin-telegram:update-offset', $nextOffset, now()->addDays(30));
+
+            return true;
+        }
+
+        Cache::put('admin-telegram:update-offset', $nextOffset, now()->addDays(30));
+
+        return false;
+    }
+
+    /** Telegram first; send the same one-time code by SMS only if Telegram fails. */
+    public function issueTwoFactorCode(AdminUser $admin): string
+    {
+        if (! $admin->mobile || ! $admin->telegram_chat_id || ! $admin->telegram_verified_at) {
+            throw new OtpException('حساب تلگرام یا شماره موبایل مدیر متصل و تأیید نشده است.');
+        }
+
+        $mobile = $admin->mobile;
+        $purpose = 'admin_two_factor';
+        $last = LoginOtp::where('mobile', $mobile)->where('purpose', $purpose)->latest('id')->first();
+        if ($last && $last->created_at->diffInSeconds(now()) < 60) {
+            throw new OtpException('لطفاً کمی صبر کنید و دوباره درخواست دهید.', 60 - (int) $last->created_at->diffInSeconds(now()));
+        }
+        if (LoginOtp::where('mobile', $mobile)->where('created_at', '>=', now()->subHour())->count() >= 5) {
+            throw new OtpException('تعداد درخواست کد برای این شماره زیاد است؛ بعداً تلاش کنید.', 3600);
+        }
+
+        $code = (string) random_int(100000, 999999);
+        DB::transaction(function () use ($mobile, $purpose, $code) {
+            LoginOtp::where('mobile', $mobile)->where('purpose', $purpose)->whereNull('used_at')->update(['used_at' => now()]);
+            LoginOtp::create([
+                'mobile' => $mobile,
+                'purpose' => $purpose,
+                'code_hash' => hash_hmac('sha256', "{$mobile}|{$purpose}|{$code}", (string) config('app.key')),
+                'attempts' => 0,
+                'expires_at' => now()->addSeconds(120),
+            ]);
+        });
+
+        try {
+            $this->sendMessage((string) $admin->telegram_chat_id, "صابخونه | کد ورود پنل مدیریت\n\nکد تأیید: {$code}\nاعتبار: ۲ دقیقه\nاگر شما درخواست ورود نداده‌اید، این پیام را نادیده بگیرید.");
+            return 'telegram';
+        } catch (Throwable $exception) {
+            report($exception);
+            if (! $admin->two_factor_sms_enabled || ! $admin->mobile_verified_at) {
+                throw new OtpException('ارسال تلگرام ناموفق بود و پیامک پشتیبان برای این حساب فعال نیست.');
+            }
+
+            $log = $this->sms->sendTemplate('otp', $mobile, ['code' => $code]);
+            if ($log->status === 'failed') {
+                throw new OtpException('ارسال تلگرام و پیامک پشتیبان ناموفق بود.');
+            }
+
+            return 'sms';
+        }
+    }
+
+    /** Returns true only when every connected active super-admin received the alert. */
+    public function sendToSuperAdmins(string $message): bool
+    {
+        if (! $this->configured()) {
+            return false;
+        }
+        $admins = AdminUser::query()->where('is_super', true)->where('status', 'active')
+            ->whereNotNull('telegram_chat_id')->whereNotNull('telegram_verified_at')->get();
+        if ($admins->isEmpty()) {
+            return false;
+        }
+
+        $allSent = true;
+        foreach ($admins as $admin) {
+            try {
+                $this->sendMessage((string) $admin->telegram_chat_id, $message);
+            } catch (Throwable $exception) {
+                report($exception);
+                $allSent = false;
+            }
+        }
+
+        return $allSent;
+    }
+
+    private function sendMessage(string $chatId, string $message): void
+    {
+        $this->api('sendMessage', ['chat_id' => $chatId, 'text' => $message, 'disable_web_page_preview' => true]);
+    }
+
+    private function api(string $method, array $payload = []): array
+    {
+        $token = (string) config('telegram.bot_token');
+        if ($token === '') {
+            throw new \RuntimeException('Telegram bot token is not configured.');
+        }
+        $response = Http::timeout((int) config('telegram.request_timeout', 8))
+            ->asJson()->post("https://api.telegram.org/bot{$token}/{$method}", $payload);
+        if (! $response->successful() || ! $response->json('ok')) {
+            throw new \RuntimeException('Telegram API request failed: '.substr((string) $response->body(), 0, 300));
+        }
+
+        return (array) $response->json();
+    }
+
+    private function linkKey(string $token): string
+    {
+        return 'admin-telegram:link:'.hash('sha256', $token);
+    }
+}
