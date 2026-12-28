@@ -35,6 +35,12 @@
     <p class="lead">اطلاعات هویتی خود را ویرایش کنید.</p>
     @include('auth.partials.profile-form')
 
+    <div class="card profile-settings">
+      <h2>اتصال به بله</h2>
+      <p class="hint" style="margin-bottom:12px">اتصال اختیاری به بازوی رسمی صابخونه برای دریافت اعلان‌ها.</p>
+      <a class="btn" href="{{ route('profile.bale') }}">مدیریت اتصال بله</a>
+    </div>
+
     @if($loginDestinations->isNotEmpty())
       <div class="card profile-settings">
         <h2>تنظیمات ورود</h2>

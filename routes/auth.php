@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\OtpLoginController;
 use App\Http\Controllers\Auth\PasswordLoginController;
 use App\Http\Controllers\Auth\ProfileController;
 use App\Http\Controllers\Auth\TwoFactorController;
+use App\Http\Controllers\Auth\BaleConnectionController;
 use Illuminate\Support\Facades\Route;
 
 // مهمان
@@ -31,6 +32,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/my/invitations/{invitationId}/reject', [InvitationController::class, 'rejectExisting'])->whereNumber('invitationId')->name('invitations.reject');
     Route::post('/logout', [OtpLoginController::class, 'logout'])->name('logout');
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::get('/profile/bale', [BaleConnectionController::class, 'show'])->name('profile.bale');
+    Route::post('/profile/bale/connect', [BaleConnectionController::class, 'connect'])->middleware('throttle:5,1')->name('profile.bale.connect');
+    Route::delete('/profile/bale', [BaleConnectionController::class, 'disconnect'])->name('profile.bale.disconnect');
     Route::post('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::post('/profile/login-destination', [ProfileController::class, 'updateLoginDestination'])->name('profile.login-destination');
     Route::get('/profile/two-factor', [TwoFactorController::class, 'setup'])->name('profile.two-factor');

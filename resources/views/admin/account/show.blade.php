@@ -2,6 +2,11 @@
 @section('title', 'حساب من')
 @section('content')
 <div class="card">
+  <div class="page-h"><h2>اتصال بازوی بله صابخونه</h2></div>
+  <p style="line-height:1.9;margin:8px 0 12px">اتصال بله برای مدیر سایت، مستقل از تلگرام است.</p>
+  <a class="btn" href="{{ route('admin.account.bale') }}">مدیریت اتصال بله</a>
+</div>
+<div class="card">
   <div class="page-h"><h2>تأیید دومرحله‌ای (۲FA)</h2></div>
   @if($me->two_factor_enabled)
     <p style="margin:8px 0 12px"><span class="pill">فعال</span> برای ورود، علاوه بر رمز عبور کد برنامه‌ی احراز هویت هم لازم است.</p>
