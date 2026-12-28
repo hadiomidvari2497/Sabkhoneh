@@ -87,7 +87,7 @@ class AdminTelegramService
             throw new OtpException('حساب تلگرام یا شماره موبایل مدیر متصل و تأیید نشده است.');
         }
 
-        $mobile = $admin->mobile ?: 'admin-'.$admin->id;
+        $mobile = $admin->mobile ?: 'a'.base_convert((string) $admin->id, 10, 36);
         $purpose = 'admin_two_factor';
         $last = LoginOtp::where('mobile', $mobile)->where('purpose', $purpose)->latest('id')->first();
         if ($last && $last->created_at->diffInSeconds(now()) < 60) {
@@ -133,13 +133,12 @@ class AdminTelegramService
         if (! $this->configured()) {
             return false;
         }
-        $admins = AdminUser::query()->where('is_super', true)->where('status', 'active')
-            ->whereNotNull('telegram_chat_id')->whereNotNull('telegram_verified_at')->get();
-        if ($admins->isEmpty()) {
+        $allActiveAdmins = AdminUser::query()->where('is_super', true)->where('status', 'active')->get();
+        if ($allActiveAdmins->isEmpty()) {
             return false;
         }
-
-        $allSent = true;
+        $admins = $allActiveAdmins->filter(fn (AdminUser $admin) => $admin->telegram_chat_id && $admin->telegram_verified_at);
+        $allSent = $admins->count() === $allActiveAdmins->count();
         foreach ($admins as $admin) {
             try {
                 $this->sendMessage((string) $admin->telegram_chat_id, $message);
