@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AccountController;
 use App\Http\Controllers\Admin\BaleConnectionController;
+use App\Http\Controllers\NotificationChannelPreferencesController;
 use App\Http\Controllers\Admin\AiConnectorController;
 use App\Http\Controllers\Admin\ArticleController;
 use App\Http\Controllers\Admin\MarketingContentController;
@@ -100,6 +101,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::prefix('account')->name('account')->controller(AccountController::class)->group(function () {
             Route::get('/bale', [BaleConnectionController::class, 'show'])->name('.bale');
+            Route::post('/bale/notification-channels', [NotificationChannelPreferencesController::class, 'admin'])->name('.bale.preferences');
             Route::post('/bale/connect', [BaleConnectionController::class, 'connect'])->middleware('throttle:10,1')->name('.bale.connect');
             Route::delete('/bale', [BaleConnectionController::class, 'disconnect'])->name('.bale.disconnect');
             Route::get('/', 'show');
