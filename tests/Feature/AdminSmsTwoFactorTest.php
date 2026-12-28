@@ -81,7 +81,7 @@ class AdminSmsTwoFactorTest extends TestCase
             'password' => 'secret-pass-1',
         ])->assertRedirect(route('admin.two-factor.challenge'));
 
-        $this->get(route('admin.two-factor.challenge'))->assertOk()->assertSee('ارسال کد پیامکی');
+        $this->get(route('admin.two-factor.challenge'))->assertOk()->assertSee('ارسال کد به تلگرام و پیامک');
         $this->post(route('admin.two-factor.sms.request'))->assertRedirect();
         $this->assertSame('09123456789', $this->gateway->sent[0][0]);
 
