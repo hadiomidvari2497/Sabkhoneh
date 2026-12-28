@@ -50,6 +50,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/two-factor/sms/verify', [AuthController::class, 'verifySmsChallenge'])->middleware('throttle:admin-login')->name('two-factor.sms.verify');
         Route::post('/two-factor/telegram/request', [AuthController::class, 'requestTelegramChallenge'])->middleware('throttle:admin-login')->name('two-factor.telegram.request');
         Route::post('/two-factor/telegram/verify', [AuthController::class, 'verifyTelegramChallenge'])->middleware('throttle:admin-login')->name('two-factor.telegram.verify');
+        Route::post('/two-factor/otp/verify', [AuthController::class, 'verifyOtpChallenge'])->middleware('throttle:admin-login')->name('two-factor.otp.verify');
         Route::post('/two-factor/recovery/verify', [AuthController::class, 'verifyRecoveryChallenge'])->middleware('throttle:admin-login')->name('two-factor.recovery.verify');
     });
 

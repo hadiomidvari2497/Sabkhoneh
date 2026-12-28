@@ -84,15 +84,21 @@ class AdminTelegramService
         return true;
     }
 
-    /** Sends one shared OTP independently through every enabled 2FA channel. */
-    public function issueTwoFactorCode(AdminUser $admin): string
+    /** Sends a one-time code only through the channel explicitly selected by the administrator. */
+    public function issueTwoFactorCode(AdminUser $admin, string $channel): string
     {
+        if (! in_array($channel, ['sms', 'telegram'], true)) {
+            throw new \InvalidArgumentException('Unsupported two-factor channel.');
+        }
+
         $mobile = $admin->mobile ?: 'a'.base_convert((string) $admin->id, 10, 36);
         $smsEnabled = (bool) ($admin->two_factor_sms_enabled && $admin->mobile && $admin->mobile_verified_at);
         $telegramEnabled = (bool) ($admin->two_factor_telegram_enabled && $admin->telegram_chat_id && $admin->telegram_verified_at);
 
-        if (! $smsEnabled && ! $telegramEnabled) {
-            throw new OtpException('هیچ روش پیامکی یا تلگرامی برای این حساب فعال نیست.');
+        if (($channel === 'sms' && ! $smsEnabled) || ($channel === 'telegram' && ! $telegramEnabled)) {
+            throw new OtpException($channel === 'sms'
+                ? 'ورود پیامکی برای این حساب فعال نیست.'
+                : 'ورود تلگرامی برای این حساب فعال نیست.');
         }
 
         $purpose = 'admin_two_factor';
@@ -101,10 +107,26 @@ class AdminTelegramService
             throw new OtpException('لطفاً کمی صبر کنید و دوباره درخواست دهید.', 60 - (int) $last->created_at->diffInSeconds(now()));
         }
         if (LoginOtp::where('mobile', $mobile)->where('created_at', '>=', now()->subHour())->count() >= 5) {
-            throw new OtpException('تعداد درخواست کد برای این شماره زیاد است؛ بعداً تلاش کنید.', 3600);
+            throw new OtpException('تعداد درخواست کد برای این حساب زیاد است؛ بعداً تلاش کنید.', 3600);
         }
 
         $code = (string) random_int(100000, 999999);
+        try {
+            if ($channel === 'telegram') {
+                $this->sendMessage((string) $admin->telegram_chat_id, "صابخونه | کد ورود پنل مدیریت\n\nکد تأیید: {$code}\nاعتبار: ۲ دقیقه\nاگر شما درخواست ورود نداده‌اید، این پیام را نادیده بگیرید.");
+            } else {
+                $log = $this->sms->sendTemplate('otp', $mobile, ['code' => $code]);
+                if ($log->status === 'failed') {
+                    throw new \RuntimeException('SMS gateway reported a failed delivery.');
+                }
+            }
+        } catch (Throwable $exception) {
+            report($exception);
+            throw new OtpException($channel === 'telegram'
+                ? 'ارسال کد از طریق تلگرام ناموفق بود. دوباره تلاش کنید یا روش پیامکی را انتخاب کنید.'
+                : 'ارسال کد از طریق پیامک ناموفق بود. دوباره تلاش کنید یا روش تلگرامی را انتخاب کنید.');
+        }
+
         DB::transaction(function () use ($mobile, $purpose, $code) {
             LoginOtp::where('mobile', $mobile)->where('purpose', $purpose)->whereNull('used_at')->update(['used_at' => now()]);
             LoginOtp::create([
@@ -116,32 +138,7 @@ class AdminTelegramService
             ]);
         });
 
-        $telegramSent = false;
-        $smsSent = false;
-
-        if ($telegramEnabled) {
-            try {
-                $this->sendMessage((string) $admin->telegram_chat_id, "صابخونه | کد ورود پنل مدیریت\\n\\nکد تأیید: {$code}\\nاعتبار: ۲ دقیقه\\nاگر شما درخواست ورود نداده‌اید، این پیام را نادیده بگیرید.");
-                $telegramSent = true;
-            } catch (Throwable $exception) {
-                report($exception);
-            }
-        }
-
-        if ($smsEnabled) {
-            try {
-                $log = $this->sms->sendTemplate('otp', $mobile, ['code' => $code]);
-                $smsSent = $log->status !== 'failed';
-            } catch (Throwable $exception) {
-                report($exception);
-            }
-        }
-
-        if (! $telegramSent && ! $smsSent) {
-            throw new OtpException('ارسال کد از طریق تلگرام و پیامک ناموفق بود. تنظیمات هر دو روش را بررسی کنید.');
-        }
-
-        return $telegramSent && $smsSent ? 'both' : ($telegramSent ? 'telegram' : 'sms');
+        return $channel;
     }
 
     /** Returns true only when every connected active super-admin received the alert. */
