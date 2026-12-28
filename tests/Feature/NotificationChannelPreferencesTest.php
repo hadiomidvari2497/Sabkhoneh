@@ -6,6 +6,7 @@ use App\Models\AdminUser;
 use App\Models\BaleConnection;
 use App\Models\User;
 use App\Services\NotificationChannelPreferences;
+use App\Services\AdminTelegramService;
 use App\Services\Sms\SmsSender;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -22,9 +23,13 @@ class NotificationChannelPreferencesTest extends TestCase
             'bale.bot_token' => 'test-bale-token',
             'bale.bot_username' => 'sabkhoneh_bot',
             'sms.driver' => 'log',
-            'sms.queue' => false,\n            'telegram.bot_token' => 'test-telegram-token',
+            'sms.queue' => false,
+            'telegram.bot_token' => 'test-telegram-token',
         ]);
-        Http::fake([\n            'https://tapi.bale.ai/*' => Http::response(['ok' => true, 'result' => ['message_id' => 1]]),\n            'https://api.telegram.org/*' => Http::response(['ok' => true, 'result' => ['message_id' => 2]]),\n        ]);
+        Http::fake([
+            'https://tapi.bale.ai/*' => Http::response(['ok' => true, 'result' => ['message_id' => 1]]),
+            'https://api.telegram.org/*' => Http::response(['ok' => true, 'result' => ['message_id' => 2]]),
+        ]);
     }
 
     public function test_user_and_admin_can_store_independent_notification_channel_preferences(): void
@@ -36,7 +41,8 @@ class NotificationChannelPreferencesTest extends TestCase
         $service->save($user, ['task_created' => 'both']);
         $service->save($admin, ['admin_alert' => 'bale']);
 
-        $this->assertSame('both', $service->channel($user->fresh(), 'task_created'));\n        $this->assertSame(['sms', 'bale'], $service->channels($user->fresh(), 'task_created'));
+        $this->assertSame('both', $service->channel($user->fresh(), 'task_created'));
+        $this->assertSame(['sms', 'bale'], $service->channels($user->fresh(), 'task_created'));
         $this->assertSame('bale', $service->channel($admin->fresh(), 'admin_alert'));
         $this->assertSame('telegram', $service->channel($admin->fresh(), 'admin_alert_unknown'));
         $this->assertSame('sms', $service->channel($user->fresh(), 'receipt_approved'));
