@@ -144,24 +144,52 @@ class AdminTelegramService
     /** Returns true only when every connected active super-admin received the alert. */
     public function sendToSuperAdmins(string $message): bool
     {
-        if (! $this->configured()) {
-            return false;
-        }
-        $allActiveAdmins = AdminUser::query()->where('is_super', true)->where('status', 'active')->get();
-        if ($allActiveAdmins->isEmpty()) {
-            return false;
-        }
-        $admins = $allActiveAdmins->filter(fn (AdminUser $admin) => $admin->telegram_chat_id && $admin->telegram_verified_at);
-        $allSent = $admins->count() === $allActiveAdmins->count();
+        $admins = AdminUser::query()->where('is_super', true)->where('status', 'active')->with('baleConnection')->get();
+        if ($admins->isEmpty()) return false;
+
+        $preferences = app(NotificationChannelPreferences::class);
+        $allSent = true;
         foreach ($admins as $admin) {
+            $channel = $preferences->channel($admin, 'admin_alert');
+            $sent = false;
             try {
-                $this->sendMessage((string) $admin->telegram_chat_id, $message);
+                if ($channel === 'telegram') {
+                    if ($this->configured() && $admin->telegram_chat_id && $admin->telegram_verified_at) {
+                        $this->sendMessage((string) $admin->telegram_chat_id, $message);
+                        $sent = true;
+                    }
+                } elseif ($channel === 'bale') {
+                    if ($admin->baleConnection?->chat_id) {
+                        app(BaleBotService::class)->sendMessage($admin->baleConnection->chat_id, $message);
+                        $sent = true;
+                    }
+                } else {
+                    $smsSent = false;
+                    if ($admin->mobile && $admin->mobile_verified_at) {
+                        $log = $this->sms->sendTemplate('admin_alert', $admin->mobile, ['message' => $message]);
+                        $smsSent = $log->status === 'sent';
+                    }
+                    $baleSent = false;
+                    if (($channel === 'both' || ! $smsSent) && $admin->baleConnection?->chat_id) {
+                        app(BaleBotService::class)->sendMessage($admin->baleConnection->chat_id, $message);
+                        $baleSent = true;
+                    }
+                    $sent = $channel === 'both' ? ($smsSent || $baleSent) : ($smsSent || $baleSent);
+                }
             } catch (Throwable $exception) {
                 report($exception);
-                $allSent = false;
+                // شکست پیامک نباید ارسال جایگزین بله را متوقف کند.
+                if (in_array($channel, ['sms', 'both'], true) && $admin->baleConnection?->chat_id) {
+                    try {
+                        app(BaleBotService::class)->sendMessage($admin->baleConnection->chat_id, $message);
+                        $sent = true;
+                    } catch (Throwable $baleException) {
+                        report($baleException);
+                    }
+                }
             }
+            $allSent = $allSent && $sent;
         }
-
         return $allSent;
     }
 
