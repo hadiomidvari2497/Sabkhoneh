@@ -22,9 +22,17 @@ class AdminTelegramService
 
     public function hasSuperAdminRecipients(): bool
     {
-        return $this->configured() && AdminUser::query()->where('is_super', true)
-            ->where('status', 'active')->whereNotNull('telegram_chat_id')
-            ->whereNotNull('telegram_verified_at')->exists();
+        $preferences = app(NotificationChannelPreferences::class);
+        return AdminUser::query()->where('is_super', true)->where('status', 'active')
+            ->with('baleConnection')->get()->contains(function (AdminUser $admin) use ($preferences) {
+                return match ($preferences->channel($admin, 'admin_alert')) {
+                    'telegram' => $this->configured() && $admin->telegram_chat_id && $admin->telegram_verified_at,
+                    'bale' => (bool) $admin->baleConnection?->chat_id,
+                    'sms', 'both' => (bool) ($admin->mobile && $admin->mobile_verified_at)
+                        || (bool) $admin->baleConnection?->chat_id,
+                    default => false,
+                };
+            });
     }
 
     public function createLink(AdminUser $admin): string
