@@ -23,7 +23,7 @@ class ProfileController extends Controller
             ->orderBy('b.name')->orderBy('r.name_fa')
             ->get(['bur.id as membership_id', 'b.name as building_name', 'r.name_fa as role_name']);
 
-        return view($request->user()->profile_completed_at ? 'auth.profile' : 'auth.profile-complete', ['user' => $request->user(), 'loginDestinations' => $destinations, 'channelPreferences' => $preferences->for($request->user()), 'preferencesRoute' => route('profile.notification-channels')]);
+        return view($request->user()->profile_completed_at ? 'auth.profile' : 'auth.profile-complete', ['user' => $request->user(), 'loginDestinations' => $destinations, 'channelPreferences' => $preferences->for($request->user()), 'preferencesRoute' => route('profile.notification-channels'), 'channelTemplateLabels' => NotificationChannelPreferences::TEMPLATES, 'isAdmin' => false]);
     }
 
     public function updateLoginDestination(Request $request)
