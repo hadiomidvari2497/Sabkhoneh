@@ -21,45 +21,39 @@ class SmsSender
         $sensitive = in_array($key, config('sms.sensitive', []), true);
 
         $log = SmsLog::create([
-            'building_id' => $buildingId,
-            'user_id' => $userId,
-            'mobile' => $mobile,
-            'template_key' => $key,
-            'body' => $sensitive ? '[محرمانه]' : $body,
-            'status' => 'queued',
+            'building_id' => $buildingId, 'user_id' => $userId, 'mobile' => $mobile,
+            'template_key' => $key, 'body' => $sensitive ? '[محرمانه]' : $body, 'status' => 'queued',
         ]);
 
         if ($user?->baleConnection?->chat_id && $channel === 'bale') {
-            $sent = app(BaleNotificationDelivery::class)->sendToUser($user->id, $key, $body);
-            if ($sent) {
+            if (app(BaleNotificationDelivery::class)->sendToUser($user->id, $key, $body)) {
                 $log->update(['status' => 'sent', 'gateway' => 'Bale', 'sent_at' => now()]);
-                $log->refresh();
-        if ($log->status === 'failed') {
-            app(BaleNotificationDelivery::class)->sendToUser($userId, $key, $body);
-        }
-        return $log->fresh();
+                return $log->fresh();
             }
+            // اگر ارسال مستقیم بله شکست خورد، ارسال پیامک به‌عنوان مسیر جایگزین امتحان می‌شود.
         }
 
         if (config('sms.queue', false)) {
             SendSmsJob::dispatch($log->id, $mobile, $body, $key, $vars);
-
             return $log;
         }
 
-        // ارسال هم‌زمان باعث می‌شود کارکرد ارسال به اجرای Queue Worker وابسته نباشد.
         try {
             SendSmsJob::dispatchSync($log->id, $mobile, $body, $key, $vars);
         } catch (Throwable $e) {
-            // خطا باید در آرشیو دیده شود، اما ارسال پیامک نباید کل درخواست برنامه را با 500 متوقف کند.
             $log->refresh();
             if ($log->status === 'queued') {
                 $log->update([
-                    'status' => 'failed',
-                    'gateway' => 'unknown',
+                    'status' => 'failed', 'gateway' => 'unknown',
                     'error' => 'ارسال اجرا نشد: '.\Illuminate\Support\Str::limit($e->getMessage(), 200, '…'),
                 ]);
             }
+        }
+
+        $log->refresh();
+        // در ارسال هم‌زمان، بعد از ثبت شکست نهایی پیامک، بله به‌عنوان مسیر جایگزین امتحان می‌شود.
+        if ($log->status === 'failed') {
+            app(BaleNotificationDelivery::class)->sendToUser($userId, $key, $body);
         }
 
         return $log->fresh();
@@ -67,22 +61,13 @@ class SmsSender
 
     private function render(string $key, array $vars, ?int $buildingId): string
     {
-        $row = SmsTemplate::where('key', $key)
-            ->where('is_active', true)
+        $row = SmsTemplate::where('key', $key)->where('is_active', true)
             ->where(fn ($q) => $q->where('building_id', $buildingId)->orWhereNull('building_id'))
-            ->orderByRaw('building_id is null')
-            ->first();
-
+            ->orderByRaw('building_id is null')->first();
         $text = $row?->body ?? config("sms.templates.{$key}");
-        if ($text === null) {
-            throw new \InvalidArgumentException("قالب پیامک «{$key}» تعریف نشده است.");
-        }
-
+        if ($text === null) throw new \InvalidArgumentException("قالب پیامک «{$key}» تعریف نشده است.");
         $pairs = [];
-        foreach ($vars as $k => $v) {
-            $pairs['{'.$k.'}'] = (string) $v;
-        }
-
+        foreach ($vars as $k => $v) $pairs['{'.$k.'}'] = (string) $v;
         return strtr($text, $pairs);
     }
 }
