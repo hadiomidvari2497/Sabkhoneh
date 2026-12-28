@@ -13,10 +13,10 @@
       <span class="tab-symbol" aria-hidden="true">◈</span>
       <span><b>Authenticator</b><small>کد برنامه احراز هویت</small></span>
     </button>
-    @if($smsAvailable || $telegramAvailable)
+    @if($smsAvailable || $telegramAvailable || $baleAvailable)
       <button class="two-factor-tab {{ session('two_factor_tab') === 'otp' ? 'is-active' : '' }}" id="otp-tab" type="button" role="tab" aria-selected="{{ session('two_factor_tab') === 'otp' ? 'true' : 'false' }}" aria-controls="otp-panel" data-tab="otp">
         <span class="tab-symbol" aria-hidden="true">✉</span>
-        <span><b>پیامک یا تلگرام</b><small>انتخاب روش ارسال کد</small></span>
+        <span><b>پیامک، تلگرام یا بله</b><small>انتخاب روش ارسال کد</small></span>
       </button>
     @endif
   </div>
@@ -33,7 +33,7 @@
     </form>
   </section>
 
-  @if($smsAvailable || $telegramAvailable)
+  @if($smsAvailable || $telegramAvailable || $baleAvailable)
     <section class="two-factor-panel {{ session('two_factor_tab') === 'otp' ? 'is-visible' : '' }}" id="otp-panel" role="tabpanel" aria-labelledby="otp-tab" data-panel="otp" {{ session('two_factor_tab') === 'otp' ? '' : 'hidden' }}>
       <div class="method-title"><span class="method-dot"></span><b>ارسال کد یک‌بارمصرف</b></div>
       <p class="method-description">یکی از روش‌های زیر را انتخاب کن. کد فقط از همان روشی که روی دکمه‌اش می‌زنی ارسال می‌شود.</p>
@@ -46,6 +46,11 @@
       @if($telegramAvailable)
         <form method="POST" action="{{ route('admin.two-factor.telegram.request') }}">@csrf
           <button class="btn btn-outline" type="submit">ارسال از طریق تلگرام</button>
+        </form>
+      @endif
+      @if($baleAvailable)
+        <form method="POST" action="{{ route('admin.two-factor.bale.request') }}">@csrf
+          <button class="btn btn-outline" type="submit">ارسال از طریق بله</button>
         </form>
       @endif
       <div class="sms-code-divider"><span>پس از دریافت کد</span></div>
