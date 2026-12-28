@@ -59,15 +59,18 @@ class AuthController extends Controller
             return redirect()->route('admin.login')->with('error', 'نشست تأیید دومرحله‌ای منقضی شده است؛ دوباره وارد شوید.');
         }
 
-        $user = AdminUser::find($pending['id']);
+        $user = AdminUser::with('baleConnection')->find($pending['id']);
         $telegramAvailable = $user && $user->isActive() && $user->two_factor_enabled
             && $user->two_factor_telegram_enabled && $user->telegram_chat_id && $user->telegram_verified_at;
+        $baleAvailable = $user && $user->isActive() && $user->two_factor_enabled
+            && filled(config('bale.bot_token')) && $user->baleConnection?->chat_id;
 
         return view('admin.two-factor', [
-            // Each verified delivery channel is available as an independent user-selected option.
+            // Each linked and verified delivery channel is available as an independent user-selected option.
             'smsAvailable' => $user && $user->isActive() && $user->two_factor_enabled
                 && $user->two_factor_sms_enabled && $user->mobile && $user->mobile_verified_at,
             'telegramAvailable' => $telegramAvailable,
+            'baleAvailable' => (bool) $baleAvailable,
             'maskedMobile' => $user?->mobile ? substr($user->mobile, 0, 4).'*****'.substr($user->mobile, -2) : null,
             'recoveryAvailable' => $user && count($user->two_factor_recovery_codes ?? []) > 0,
             'recoveryDelay' => max(0, (($pending['started_at'] ?? now()->timestamp) + 120) - now()->timestamp),
@@ -156,6 +159,30 @@ class AuthController extends Controller
         return back()->with('two_factor_tab', 'otp')->with('status', 'کد ورود فقط از طریق تلگرام ارسال شد.');
     }
 
+    public function requestBaleChallenge(Request $request, AdminTelegramService $telegram)
+    {
+        $pending = $this->pendingChallenge($request);
+        if (! $pending) {
+            return redirect()->route('admin.login')->with('error', 'نشست تأیید دومرحله‌ای منقضی شده است.');
+        }
+
+        $user = AdminUser::with('baleConnection')->find($pending['id']);
+        if (! $user || ! $user->isActive() || ! $user->two_factor_enabled || ! $user->baleConnection?->chat_id) {
+            return redirect()->route('admin.login')->with('error', 'ورود از طریق بله برای این حساب در دسترس نیست.');
+        }
+
+        try {
+            $telegram->issueTwoFactorCode($user, 'bale');
+        } catch (OtpException $exception) {
+            return back()->with('two_factor_tab', 'otp')->withErrors(['otp_code' => $exception->getMessage()]);
+        } catch (\\Throwable $exception) {
+            report($exception);
+            return back()->with('two_factor_tab', 'otp')->withErrors(['otp_code' => 'ارسال کد از طریق بله ناموفق بود.']);
+        }
+
+        return back()->with('two_factor_tab', 'otp')->with('status', 'کد ورود فقط از طریق بله ارسال شد.');
+    }
+
     public function verifyTelegramChallenge(Request $request, OtpService $otp)
     {
         $pending = $this->pendingChallenge($request);
@@ -198,7 +225,8 @@ class AuthController extends Controller
         $user = AdminUser::find($pending['id']);
         $smsAvailable = $user && $user->two_factor_sms_enabled && $user->mobile && $user->mobile_verified_at;
         $telegramAvailable = $user && $user->two_factor_telegram_enabled && $user->telegram_chat_id && $user->telegram_verified_at;
-        if (! $user || ! $user->isActive() || ! $user->two_factor_enabled || (! $smsAvailable && ! $telegramAvailable)) {
+        $baleAvailable = $user && $user->baleConnection()->whereNotNull('chat_id')->exists();
+        if (! $user || ! $user->isActive() || ! $user->two_factor_enabled || (! $smsAvailable && ! $telegramAvailable && ! $baleAvailable)) {
             $request->session()->forget('admin_2fa');
             return redirect()->route('admin.login')->withErrors(['username' => 'ورود ممکن نیست.']);
         }
