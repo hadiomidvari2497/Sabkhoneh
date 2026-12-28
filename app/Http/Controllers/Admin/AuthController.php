@@ -143,6 +143,8 @@ class AuthController extends Controller
 
         try {
             $channel = $telegram->issueTwoFactorCode($user);
+        } catch (OtpException $exception) {
+            return back()->with('two_factor_tab', 'telegram')->withErrors(['telegram_code' => $exception->getMessage()]);
         } catch (\Throwable $exception) {
             report($exception);
             return back()->with('two_factor_tab', 'telegram')->withErrors(['telegram_code' => 'ارسال کد از تلگرام و پیامک پشتیبان ناموفق بود. از روش احراز هویت یا کد بازیابی استفاده کنید.']);
