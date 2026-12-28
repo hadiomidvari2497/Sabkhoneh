@@ -35,6 +35,11 @@ class AdminUser extends Authenticatable
         ];
     }
 
+    public function baleConnection()
+    {
+        return $this->morphOne(BaleConnection::class, 'connectable');
+    }
+
     public function roles(): BelongsToMany
     {
         return $this->belongsToMany(AdminRole::class, 'admin_user_role', 'admin_user_id', 'admin_role_id');
