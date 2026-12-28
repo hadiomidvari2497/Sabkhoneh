@@ -88,7 +88,7 @@ class AdminTelegramService
     public function issueTwoFactorCode(AdminUser $admin, string $channel): string
     {
         if (! in_array($channel, ['sms', 'telegram'], true)) {
-            throw new \\InvalidArgumentException('Unsupported two-factor channel.');
+            throw new \InvalidArgumentException('Unsupported two-factor channel.');
         }
 
         $mobile = $admin->mobile ?: 'a'.base_convert((string) $admin->id, 10, 36);
@@ -124,11 +124,11 @@ class AdminTelegramService
 
         try {
             if ($channel === 'telegram') {
-                $this->sendMessage((string) $admin->telegram_chat_id, "صابخونه | کد ورود پنل مدیریت\\n\\nکد تأیید: {$code}\\nاعتبار: ۲ دقیقه\\nاگر شما درخواست ورود نداده‌اید، این پیام را نادیده بگیرید.");
+                $this->sendMessage((string) $admin->telegram_chat_id, "صابخونه | کد ورود پنل مدیریت\n\nکد تأیید: {$code}\nاعتبار: ۲ دقیقه\nاگر شما درخواست ورود نداده‌اید، این پیام را نادیده بگیرید.");
             } else {
                 $log = $this->sms->sendTemplate('otp', $mobile, ['code' => $code]);
                 if ($log->status === 'failed') {
-                    throw new \\RuntimeException('SMS gateway reported a failed delivery.');
+                    throw new \RuntimeException('SMS gateway reported a failed delivery.');
                 }
             }
         } catch (Throwable $exception) {
