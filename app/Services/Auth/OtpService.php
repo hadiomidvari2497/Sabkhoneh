@@ -1,11 +1,14 @@
 <?php
 
-namespace App\Services\Auth;
+namespace App\\Services\\Auth;
 
-use App\Exceptions\OtpException;
-use App\Models\LoginOtp;
-use App\Services\Sms\SmsSender;
-use Illuminate\Support\Facades\DB;
+use App\\Exceptions\\OtpException;
+use App\\Models\\LoginOtp;
+use App\\Models\\User;
+use App\\Services\\BaleBotService;
+use App\\Services\\Sms\\SmsSender;
+use Illuminate\\Support\\Facades\\DB;
+use Throwable;
 
 /**
  * کد یکبارمصرف ۶ رقمی روی جدول login_otps.
@@ -23,8 +26,21 @@ class OtpService
     {
     }
 
-    public function issue(string $mobile, string $purpose = 'login', ?int $userId = null): void
+    public function issue(string $mobile, string $purpose = 'login', ?int $userId = null, string $channel = 'sms'): void
     {
+        if (! in_array($channel, ['sms', 'bale'], true)) {
+            throw new OtpException('روش ارسال کد معتبر نیست.');
+        }
+
+        $baleChatId = null;
+        if ($channel === 'bale') {
+            $user = $userId ? User::query()->with('baleConnection')->find($userId) : null;
+            $baleChatId = $user?->baleConnection?->chat_id;
+            if (! $baleChatId) {
+                throw new OtpException('برای دریافت کد از طریق بله، ابتدا باید حساب بله به حساب صابخونه متصل شده باشد.');
+            }
+        }
+
         $last = LoginOtp::where('mobile', $mobile)->where('purpose', $purpose)->latest('id')->first();
         if ($last && $last->created_at->diffInSeconds(now()) < self::RESEND_SECONDS) {
             throw new OtpException('لطفاً کمی صبر کنید و دوباره درخواست دهید.', self::RESEND_SECONDS - (int) $last->created_at->diffInSeconds(now()));
@@ -47,6 +63,18 @@ class OtpService
                 'expires_at' => now()->addSeconds(self::TTL_SECONDS),
             ]);
         });
+
+        if ($channel === 'bale') {
+            try {
+                app(BaleBotService::class)->sendMessage((string) $baleChatId, "کد ورود شما به صابخونه: {$code}\nاین کد تا ۲ دقیقه معتبر است. آن را در اختیار دیگران قرار ندهید.");
+            } catch (Throwable $exception) {
+                LoginOtp::where('mobile', $mobile)->where('purpose', $purpose)->whereNull('used_at')->update(['used_at' => now()]);
+                report($exception);
+                throw new OtpException('ارسال کد از طریق بله انجام نشد. لطفاً پیامک را انتخاب کنید یا کمی بعد دوباره تلاش کنید.');
+            }
+
+            return;
+        }
 
         $log = $this->sms->sendTemplate('otp', $mobile, ['code' => $code], $userId);
         if ($log->status === 'failed') {
