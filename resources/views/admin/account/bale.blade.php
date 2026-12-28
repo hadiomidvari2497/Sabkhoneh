@@ -21,6 +21,7 @@
     @endif
   @endif
   @error('bale')<p class="e">{{ $message }}</p>@enderror
+  @include('notifications.channel-preferences')
   <p style="margin-top:18px"><a href="{{ route('admin.account') }}">بازگشت به حساب من</a></p>
 </div>
 @endsection
