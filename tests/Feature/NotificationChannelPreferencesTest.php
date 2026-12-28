@@ -22,7 +22,7 @@ class NotificationChannelPreferencesTest extends TestCase
             'bale.bot_token' => 'test-bale-token',
             'bale.bot_username' => 'sabkhoneh_bot',
             'sms.driver' => 'log',
-            'sms.queue' => false,
+            'sms.queue' => false,\n            'telegram.bot_token' => 'test-telegram-token',
         ]);
         Http::fake(['https://tapi.bale.ai/*' => Http::response(['ok' => true, 'result' => ['message_id' => 1]])]);
     }
@@ -36,7 +36,7 @@ class NotificationChannelPreferencesTest extends TestCase
         $service->save($user, ['task_created' => 'both']);
         $service->save($admin, ['admin_alert' => 'bale']);
 
-        $this->assertSame('both', $service->channel($user->fresh(), 'task_created'));
+        $this->assertSame('both', $service->channel($user->fresh(), 'task_created'));\n        $this->assertSame(['sms', 'bale'], $service->channels($user->fresh(), 'task_created'));
         $this->assertSame('bale', $service->channel($admin->fresh(), 'admin_alert'));
         $this->assertSame('telegram', $service->channel($admin->fresh(), 'admin_alert_unknown'));
         $this->assertSame('sms', $service->channel($user->fresh(), 'receipt_approved'));
@@ -75,4 +75,34 @@ class NotificationChannelPreferencesTest extends TestCase
         Http::assertSent(fn ($request) => str_contains($request->url(), '/sendMessage')
             && $request['chat_id'] === '987654321');
     }
+
+    public function test_admin_test_notification_uses_every_selected_channel_and_only_targets_that_admin(): void
+    {
+        $admin = AdminUser::create([
+            'username' => 'multi-channel-admin',
+            'password' => 'secret-pass-1',
+            'status' => 'active',
+            'is_super' => true,
+            'telegram_chat_id' => 'telegram-chat-123',
+            'telegram_verified_at' => now(),
+            'notification_channels' => ['admin_alert' => ['telegram', 'bale']],
+        ]);
+        BaleConnection::create([
+            'connectable_type' => AdminUser::class,
+            'connectable_id' => $admin->id,
+            'chat_id' => 'bale-chat-456',
+            'connected_at' => now(),
+        ]);
+
+        app(AdminTelegramService::class)->sendTestToAdmin($admin);
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'api.telegram.org')
+            && ($request['chat_id'] ?? null) === 'telegram-chat-123'
+            && str_contains((string) ($request['text'] ?? ''), 'اعلان آزمایشی'));
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'tapi.bale.ai')
+            && ($request['chat_id'] ?? null) === 'bale-chat-456'
+            && str_contains((string) ($request['text'] ?? ''), 'اعلان آزمایشی'));
+        Http::assertSentCount(2);
+    }
+
 }
