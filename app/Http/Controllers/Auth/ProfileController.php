@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Services\NotificationChannelPreferences;
 use App\Rules\IranianNationalId;
 use App\Support\MobileNumber;
 use Illuminate\Http\Request;
@@ -12,7 +13,7 @@ use Morilog\Jalali\Jalalian;
 
 class ProfileController extends Controller
 {
-    public function edit(Request $request)
+    public function edit(Request $request, NotificationChannelPreferences $preferences)
     {
         $destinations = DB::table('building_user_roles as bur')
             ->join('buildings as b', 'b.id', '=', 'bur.building_id')
@@ -22,7 +23,7 @@ class ProfileController extends Controller
             ->orderBy('b.name')->orderBy('r.name_fa')
             ->get(['bur.id as membership_id', 'b.name as building_name', 'r.name_fa as role_name']);
 
-        return view($request->user()->profile_completed_at ? 'auth.profile' : 'auth.profile-complete', ['user' => $request->user(), 'loginDestinations' => $destinations]);
+        return view($request->user()->profile_completed_at ? 'auth.profile' : 'auth.profile-complete', ['user' => $request->user(), 'loginDestinations' => $destinations, 'channelPreferences' => $preferences->for($request->user()), 'preferencesRoute' => route('profile.notification-channels')]);
     }
 
     public function updateLoginDestination(Request $request)
