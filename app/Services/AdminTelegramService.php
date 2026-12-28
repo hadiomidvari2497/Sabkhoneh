@@ -49,42 +49,46 @@ class AdminTelegramService
         $updates = $this->api('getUpdates', ['offset' => $offset, 'timeout' => 0, 'allowed_updates' => ['message']])['result'] ?? [];
         $nextOffset = $offset;
 
+        // Preserve valid link messages for their intended admin, even if another admin polls first.
         foreach ($updates as $update) {
             $nextOffset = max($nextOffset, ((int) ($update['update_id'] ?? 0)) + 1);
             $message = $update['message'] ?? [];
             $text = trim((string) ($message['text'] ?? ''));
-            if (! preg_match('/^\/start(?:@\w+)?\s+([A-Za-z0-9_-]{20,80})$/', $text, $matches)) {
+            if (! preg_match('/^\\/start(?:@\\w+)?\\s+([A-Za-z0-9_-]{20,80})$/', $text, $matches)) {
                 continue;
             }
 
             $cacheKey = $this->linkKey($matches[1]);
             $ownerId = Cache::get($cacheKey);
             $chatId = $message['chat']['id'] ?? null;
-            if ((int) $ownerId !== (int) $admin->id || ! is_scalar($chatId)) {
+            if (! $ownerId || ! is_scalar($chatId)) {
                 continue;
             }
 
+            Cache::put('admin-telegram:pending-chat:'.$ownerId, (string) $chatId, now()->addMinutes((int) config('telegram.link_ttl_minutes', 10)));
             Cache::forget($cacheKey);
-            $admin->forceFill([
-                'telegram_chat_id' => (string) $chatId,
-                'telegram_verified_at' => now(),
-                'two_factor_telegram_enabled' => false,
-            ])->save();
-            Cache::put('admin-telegram:update-offset', $nextOffset, now()->addDays(30));
-
-            return true;
         }
 
         Cache::put('admin-telegram:update-offset', $nextOffset, now()->addDays(30));
+        $chatId = Cache::pull('admin-telegram:pending-chat:'.$admin->id);
+        if (! $chatId) {
+            return false;
+        }
 
-        return false;
+        $admin->forceFill([
+            'telegram_chat_id' => (string) $chatId,
+            'telegram_verified_at' => now(),
+            'two_factor_telegram_enabled' => false,
+        ])->save();
+
+        return true;
     }
 
     /** Telegram first; send the same one-time code by SMS only if Telegram fails. */
     public function issueTwoFactorCode(AdminUser $admin): string
     {
         if (! $admin->telegram_chat_id || ! $admin->telegram_verified_at) {
-            throw new OtpException('حساب تلگرام یا شماره موبایل مدیر متصل و تأیید نشده است.');
+            throw new OtpException('حساب تلگرام مدیر متصل و تأیید نشده است.');
         }
 
         $mobile = $admin->mobile ?: 'a'.base_convert((string) $admin->id, 10, 36);
