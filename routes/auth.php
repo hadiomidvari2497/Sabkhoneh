@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\OtpLoginController;
 use App\Http\Controllers\Auth\PasswordLoginController;
 use App\Http\Controllers\Auth\ProfileController;
 use App\Http\Controllers\Auth\TwoFactorController;
+use App\Http\Controllers\Auth\BaleConnectionController;
 use Illuminate\Support\Facades\Route;
 
 // مهمان
