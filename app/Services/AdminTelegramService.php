@@ -25,13 +25,11 @@ class AdminTelegramService
         $preferences = app(NotificationChannelPreferences::class);
         return AdminUser::query()->where('is_super', true)->where('status', 'active')
             ->with('baleConnection')->get()->contains(function (AdminUser $admin) use ($preferences) {
-                return match ($preferences->channel($admin, 'admin_alert')) {
-                    'telegram' => $this->configured() && $admin->telegram_chat_id && $admin->telegram_verified_at,
-                    'bale' => (bool) $admin->baleConnection?->chat_id,
-                    'sms', 'both' => (bool) ($admin->mobile && $admin->mobile_verified_at)
-                        || (bool) $admin->baleConnection?->chat_id,
-                    default => false,
-                };
+                $channels = $preferences->channels($admin, 'admin_alert');
+                return (in_array('telegram', $channels, true) && $this->configured() && $admin->telegram_chat_id && $admin->telegram_verified_at)
+                    || (in_array('bale', $channels, true) && (bool) $admin->baleConnection?->chat_id)
+                    || (in_array('sms', $channels, true) && (bool) ($admin->mobile && $admin->mobile_verified_at))
+                    || (in_array('sms', $channels, true) && (bool) $admin->baleConnection?->chat_id);
             });
     }
 
@@ -149,7 +147,7 @@ class AdminTelegramService
         return $channel;
     }
 
-    /** Returns true only when every connected active super-admin received the alert. */
+    /** Sends an alert through every channel selected by each active super-admin. */
     public function sendToSuperAdmins(string $message): bool
     {
         $admins = AdminUser::query()->where('is_super', true)->where('status', 'active')->with('baleConnection')->get();
@@ -158,47 +156,60 @@ class AdminTelegramService
         $preferences = app(NotificationChannelPreferences::class);
         $allSent = true;
         foreach ($admins as $admin) {
-            $channel = $preferences->channel($admin, 'admin_alert');
-            $sent = false;
-            try {
-                if ($channel === 'telegram') {
-                    if ($this->configured() && $admin->telegram_chat_id && $admin->telegram_verified_at) {
-                        $this->sendMessage((string) $admin->telegram_chat_id, $message);
-                        $sent = true;
-                    }
-                } elseif ($channel === 'bale') {
-                    if ($admin->baleConnection?->chat_id) {
-                        app(BaleBotService::class)->sendMessage($admin->baleConnection->chat_id, $message);
-                        $sent = true;
-                    }
-                } else {
-                    $smsSent = false;
-                    if ($admin->mobile && $admin->mobile_verified_at) {
-                        $log = $this->sms->sendTemplate('admin_alert', $admin->mobile, ['message' => $message]);
-                        $smsSent = $log->status === 'sent';
-                    }
-                    $baleSent = false;
-                    if (($channel === 'both' || ! $smsSent) && $admin->baleConnection?->chat_id) {
-                        app(BaleBotService::class)->sendMessage($admin->baleConnection->chat_id, $message);
-                        $baleSent = true;
-                    }
-                    $sent = $channel === 'both' ? ($smsSent || $baleSent) : ($smsSent || $baleSent);
-                }
-            } catch (Throwable $exception) {
-                report($exception);
-                // شکست پیامک نباید ارسال جایگزین بله را متوقف کند.
-                if (in_array($channel, ['sms', 'both'], true) && $admin->baleConnection?->chat_id) {
-                    try {
-                        app(BaleBotService::class)->sendMessage($admin->baleConnection->chat_id, $message);
-                        $sent = true;
-                    } catch (Throwable $baleException) {
-                        report($baleException);
-                    }
-                }
-            }
+            $sent = $this->sendToAdminChannels($admin, $message, $preferences->channels($admin, 'admin_alert'));
             $allSent = $allSent && $sent;
         }
         return $allSent;
+    }
+
+    /** Sends a test alert only to the currently signed-in administrator. */
+    public function sendTestToAdmin(AdminUser $admin): bool
+    {
+        $message = "صابخونه | اعلان آزمایشی\n\nاین پیام برای بررسی کانال‌های انتخاب‌شده حساب مدیریت ارسال شده است.\nزمان: ".now()->format('Y/m/d H:i:s');
+        return $this->sendToAdminChannels(
+            $admin->loadMissing('baleConnection'),
+            $message,
+            app(NotificationChannelPreferences::class)->channels($admin, 'admin_alert')
+        );
+    }
+
+    /** @param list<string> $channels */
+    private function sendToAdminChannels(AdminUser $admin, string $message, array $channels): bool
+    {
+        $sentAny = false;
+        $smsSent = false;
+
+        if (in_array('telegram', $channels, true) && $this->configured() && $admin->telegram_chat_id && $admin->telegram_verified_at) {
+            try {
+                $this->sendMessage((string) $admin->telegram_chat_id, $message);
+                $sentAny = true;
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
+
+        if (in_array('sms', $channels, true) && $admin->mobile && $admin->mobile_verified_at) {
+            try {
+                $log = $this->sms->sendTemplate('admin_alert', $admin->mobile, ['message' => $message]);
+                $smsSent = $log->status === 'sent';
+                $sentAny = $sentAny || $smsSent;
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
+
+        // If Bale is selected, always send it. Otherwise, use it as SMS failure fallback.
+        $shouldSendBale = in_array('bale', $channels, true) || (in_array('sms', $channels, true) && ! $smsSent);
+        if ($shouldSendBale && $admin->baleConnection?->chat_id) {
+            try {
+                app(BaleBotService::class)->sendMessage($admin->baleConnection->chat_id, $message);
+                $sentAny = true;
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
+
+        return $sentAny;
     }
 
     private function sendMessage(string $chatId, string $message): void

@@ -17,20 +17,24 @@ class SmsSender
     {
         $body = $this->render($key, $vars, $buildingId);
         $user = $userId ? User::query()->with('baleConnection')->find($userId) : null;
-        $channel = $user ? app(NotificationChannelPreferences::class)->channel($user, $key) : 'sms';
+        $channels = $user ? app(NotificationChannelPreferences::class)->channels($user, $key) : ['sms'];
         $sensitive = in_array($key, config('sms.sensitive', []), true);
+        $baleAttempted = false;
+        $baleSent = false;
 
         $log = SmsLog::create([
             'building_id' => $buildingId, 'user_id' => $userId, 'mobile' => $mobile,
             'template_key' => $key, 'body' => $sensitive ? '[محرمانه]' : $body, 'status' => 'queued',
         ]);
 
-        if ($user?->baleConnection?->chat_id && $channel === 'bale') {
-            if (app(BaleNotificationDelivery::class)->sendToUser($user->id, $key, $body)) {
+        if ($user?->baleConnection?->chat_id && in_array('bale', $channels, true)) {
+            $baleAttempted = true;
+            $baleSent = app(BaleNotificationDelivery::class)->sendToUser($user->id, $key, $body);
+            if (! in_array('sms', $channels, true) && $baleSent) {
                 $log->update(['status' => 'sent', 'gateway' => 'Bale', 'sent_at' => now()]);
                 return $log->fresh();
             }
-            // اگر ارسال مستقیم بله شکست خورد، ارسال پیامک به‌عنوان مسیر جایگزین امتحان می‌شود.
+            // در حالت بله‌تنها، شکست ارسال بله با پیامک جبران می‌شود.
         }
 
         if (config('sms.queue', false)) {
@@ -52,7 +56,7 @@ class SmsSender
 
         $log->refresh();
         // در ارسال هم‌زمان، بعد از ثبت شکست نهایی پیامک، بله به‌عنوان مسیر جایگزین امتحان می‌شود.
-        if ($log->status === 'failed') {
+        if ($log->status === 'failed' && ! $baleAttempted) {
             app(BaleNotificationDelivery::class)->sendToUser($userId, $key, $body);
         }
 

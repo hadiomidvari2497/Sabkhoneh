@@ -2,6 +2,7 @@
 namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Services\BaleBotService;
+use App\Services\AdminTelegramService;
 use App\Services\NotificationChannelPreferences;
 use Illuminate\Support\Facades\Auth;
 use Throwable;
@@ -21,6 +22,21 @@ class BaleConnectionController extends Controller
         catch(Throwable $e) { report($e); return back()->withErrors(['bale'=>'ساخت لینک اتصال بله ممکن نشد. تنظیمات بازو را بررسی کنید.']); }
         return redirect()->route('admin.account.bale')->with('bale_link',$link);
     }
+    public function testNotification(AdminTelegramService $notifications)
+    {
+        $admin = Auth::guard('admin')->user();
+        try {
+            if (! $notifications->sendTestToAdmin($admin)) {
+                return back()->withErrors(['notification_test' => 'ارسال اعلان آزمایشی از هیچ‌کدام از کانال‌های انتخاب‌شده موفق نبود. اتصال و تأیید کانال‌ها را بررسی کنید.']);
+            }
+        } catch (Throwable $e) {
+            report($e);
+            return back()->withErrors(['notification_test' => 'ارسال اعلان آزمایشی ناموفق بود. تنظیمات کانال‌ها را بررسی کنید.']);
+        }
+
+        return back()->with('status', 'اعلان آزمایشی از کانال‌های انتخاب‌شده ارسال شد.');
+    }
+
     public function disconnect(BaleBotService $bale)
     {
         $bale->disconnect(Auth::guard('admin')->user());

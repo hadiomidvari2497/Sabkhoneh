@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AdminUser;
 use App\Models\BaleConnection;
 use App\Models\User;
+use App\Services\AdminTelegramService;
 use App\Services\NotificationChannelPreferences;
 use App\Services\Sms\SmsSender;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -23,8 +24,12 @@ class NotificationChannelPreferencesTest extends TestCase
             'bale.bot_username' => 'sabkhoneh_bot',
             'sms.driver' => 'log',
             'sms.queue' => false,
+            'telegram.bot_token' => 'test-telegram-token',
         ]);
-        Http::fake(['https://tapi.bale.ai/*' => Http::response(['ok' => true, 'result' => ['message_id' => 1]])]);
+        Http::fake([
+            'https://tapi.bale.ai/*' => Http::response(['ok' => true, 'result' => ['message_id' => 1]]),
+            'https://api.telegram.org/*' => Http::response(['ok' => true, 'result' => ['message_id' => 2]]),
+        ]);
     }
 
     public function test_user_and_admin_can_store_independent_notification_channel_preferences(): void
@@ -33,10 +38,11 @@ class NotificationChannelPreferencesTest extends TestCase
         $admin = AdminUser::create(['username' => 'channel-admin', 'password' => 'secret-pass-1', 'status' => 'active']);
         $service = app(NotificationChannelPreferences::class);
 
-        $service->save($user, ['task_created' => 'both']);
+        $service->save($user, ['task_created' => ['sms', 'bale']]);
         $service->save($admin, ['admin_alert' => 'bale']);
 
         $this->assertSame('both', $service->channel($user->fresh(), 'task_created'));
+        $this->assertSame(['sms', 'bale'], $service->channels($user->fresh(), 'task_created'));
         $this->assertSame('bale', $service->channel($admin->fresh(), 'admin_alert'));
         $this->assertSame('telegram', $service->channel($admin->fresh(), 'admin_alert_unknown'));
         $this->assertSame('sms', $service->channel($user->fresh(), 'receipt_approved'));
@@ -75,4 +81,34 @@ class NotificationChannelPreferencesTest extends TestCase
         Http::assertSent(fn ($request) => str_contains($request->url(), '/sendMessage')
             && $request['chat_id'] === '987654321');
     }
+
+    public function test_admin_test_notification_uses_every_selected_channel_and_only_targets_that_admin(): void
+    {
+        $admin = AdminUser::create([
+            'username' => 'multi-channel-admin',
+            'password' => 'secret-pass-1',
+            'status' => 'active',
+            'is_super' => true,
+            'telegram_chat_id' => 'telegram-chat-123',
+            'telegram_verified_at' => now(),
+            'notification_channels' => ['admin_alert' => ['telegram', 'bale']],
+        ]);
+        BaleConnection::create([
+            'connectable_type' => AdminUser::class,
+            'connectable_id' => $admin->id,
+            'chat_id' => 'bale-chat-456',
+            'connected_at' => now(),
+        ]);
+
+        app(AdminTelegramService::class)->sendTestToAdmin($admin);
+
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'api.telegram.org')
+            && ($request['chat_id'] ?? null) === 'telegram-chat-123'
+            && str_contains((string) ($request['text'] ?? ''), 'اعلان آزمایشی'));
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'tapi.bale.ai')
+            && ($request['chat_id'] ?? null) === 'bale-chat-456'
+            && str_contains((string) ($request['text'] ?? ''), 'اعلان آزمایشی'));
+        Http::assertSentCount(2);
+    }
+
 }
