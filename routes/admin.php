@@ -102,6 +102,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::prefix('account')->name('account')->controller(AccountController::class)->group(function () {
             Route::get('/bale', [BaleConnectionController::class, 'show'])->name('.bale');
             Route::post('/bale/notification-channels', [NotificationChannelPreferencesController::class, 'admin'])->name('.bale.preferences');
+            Route::post('/bale/test-notification', [BaleConnectionController::class, 'testNotification'])->middleware('throttle:3,1')->name('.bale.test-notification');
             Route::post('/bale/connect', [BaleConnectionController::class, 'connect'])->middleware('throttle:10,1')->name('.bale.connect');
             Route::delete('/bale', [BaleConnectionController::class, 'disconnect'])->name('.bale.disconnect');
             Route::get('/', 'show');
