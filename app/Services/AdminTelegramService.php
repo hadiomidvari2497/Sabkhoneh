@@ -25,13 +25,11 @@ class AdminTelegramService
         $preferences = app(NotificationChannelPreferences::class);
         return AdminUser::query()->where('is_super', true)->where('status', 'active')
             ->with('baleConnection')->get()->contains(function (AdminUser $admin) use ($preferences) {
-                return match ($preferences->channel($admin, 'admin_alert')) {
-                    'telegram' => $this->configured() && $admin->telegram_chat_id && $admin->telegram_verified_at,
-                    'bale' => (bool) $admin->baleConnection?->chat_id,
-                    'sms', 'both' => (bool) ($admin->mobile && $admin->mobile_verified_at)
-                        || (bool) $admin->baleConnection?->chat_id,
-                    default => false,
-                };
+                $channels = $preferences->channels($admin, 'admin_alert');
+                return (in_array('telegram', $channels, true) && $this->configured() && $admin->telegram_chat_id && $admin->telegram_verified_at)
+                    || (in_array('bale', $channels, true) && (bool) $admin->baleConnection?->chat_id)
+                    || (in_array('sms', $channels, true) && (bool) ($admin->mobile && $admin->mobile_verified_at))
+                    || (in_array('sms', $channels, true) && (bool) $admin->baleConnection?->chat_id);
             });
     }
 
@@ -180,7 +178,6 @@ class AdminTelegramService
     {
         $sentAny = false;
         $smsSent = false;
-        $baleSent = false;
 
         if (in_array('telegram', $channels, true) && $this->configured() && $admin->telegram_chat_id && $admin->telegram_verified_at) {
             try {
@@ -206,7 +203,6 @@ class AdminTelegramService
         if ($shouldSendBale && $admin->baleConnection?->chat_id) {
             try {
                 app(BaleBotService::class)->sendMessage($admin->baleConnection->chat_id, $message);
-                $baleSent = true;
                 $sentAny = true;
             } catch (Throwable $exception) {
                 report($exception);
