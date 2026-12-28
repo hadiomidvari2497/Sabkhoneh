@@ -64,7 +64,7 @@ class AuthController extends Controller
             && $user->two_factor_telegram_enabled && $user->telegram_chat_id && $user->telegram_verified_at;
 
         return view('admin.two-factor', [
-            // When Telegram is active, SMS is an automatic fallback, not a separate user-selected channel.
+            // Each verified delivery channel is available as an independent user-selected option.
             'smsAvailable' => $user && $user->isActive() && $user->two_factor_enabled
                 && $user->two_factor_sms_enabled && $user->mobile && $user->mobile_verified_at,
             'telegramAvailable' => $telegramAvailable,
