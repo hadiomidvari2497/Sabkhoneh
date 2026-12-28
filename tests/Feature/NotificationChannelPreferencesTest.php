@@ -5,8 +5,8 @@ namespace Tests\Feature;
 use App\Models\AdminUser;
 use App\Models\BaleConnection;
 use App\Models\User;
-use App\Services\NotificationChannelPreferences;
 use App\Services\AdminTelegramService;
+use App\Services\NotificationChannelPreferences;
 use App\Services\Sms\SmsSender;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -38,7 +38,7 @@ class NotificationChannelPreferencesTest extends TestCase
         $admin = AdminUser::create(['username' => 'channel-admin', 'password' => 'secret-pass-1', 'status' => 'active']);
         $service = app(NotificationChannelPreferences::class);
 
-        $service->save($user, ['task_created' => 'both']);
+        $service->save($user, ['task_created' => ['sms', 'bale']]);
         $service->save($admin, ['admin_alert' => 'bale']);
 
         $this->assertSame('both', $service->channel($user->fresh(), 'task_created'));
