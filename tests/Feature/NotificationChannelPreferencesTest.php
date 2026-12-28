@@ -24,7 +24,7 @@ class NotificationChannelPreferencesTest extends TestCase
             'sms.driver' => 'log',
             'sms.queue' => false,\n            'telegram.bot_token' => 'test-telegram-token',
         ]);
-        Http::fake(['https://tapi.bale.ai/*' => Http::response(['ok' => true, 'result' => ['message_id' => 1]])]);
+        Http::fake([\n            'https://tapi.bale.ai/*' => Http::response(['ok' => true, 'result' => ['message_id' => 1]]),\n            'https://api.telegram.org/*' => Http::response(['ok' => true, 'result' => ['message_id' => 2]]),\n        ]);
     }
 
     public function test_user_and_admin_can_store_independent_notification_channel_preferences(): void
