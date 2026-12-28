@@ -99,6 +99,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/monitoring/performance/sample', [PerformanceMonitoringController::class, 'sampleNow'])->middleware('admin.can:logs.view')->middleware('throttle:6,1')->name('monitoring.performance.sample');
 
         Route::prefix('account')->name('account')->controller(AccountController::class)->group(function () {
+            Route::get('/bale', [BaleConnectionController::class, 'show'])->name('.bale');
+            Route::post('/bale/connect', [BaleConnectionController::class, 'connect'])->middleware('throttle:5,1')->name('.bale.connect');
+            Route::delete('/bale', [BaleConnectionController::class, 'disconnect'])->name('.bale.disconnect');
             Route::get('/', 'show');
             Route::post('/password', 'password')->middleware('throttle:5,1')->name('.password');
             Route::post('/mobile', 'saveMobile')->middleware('throttle:5,1')->name('.mobile');
