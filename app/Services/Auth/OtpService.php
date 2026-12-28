@@ -1,13 +1,13 @@
 <?php
 
-namespace App\\Services\\Auth;
+namespace App\Services\Auth;
 
-use App\\Exceptions\\OtpException;
-use App\\Models\\LoginOtp;
-use App\\Models\\User;
-use App\\Services\\BaleBotService;
-use App\\Services\\Sms\\SmsSender;
-use Illuminate\\Support\\Facades\\DB;
+use App\Exceptions\OtpException;
+use App\Models\LoginOtp;
+use App\Models\User;
+use App\Services\BaleBotService;
+use App\Services\Sms\SmsSender;
+use Illuminate\Support\Facades\DB;
 use Throwable;
 
 /**
