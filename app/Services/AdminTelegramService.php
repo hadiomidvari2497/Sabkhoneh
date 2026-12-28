@@ -83,11 +83,11 @@ class AdminTelegramService
     /** Telegram first; send the same one-time code by SMS only if Telegram fails. */
     public function issueTwoFactorCode(AdminUser $admin): string
     {
-        if (! $admin->mobile || ! $admin->telegram_chat_id || ! $admin->telegram_verified_at) {
+        if (! $admin->telegram_chat_id || ! $admin->telegram_verified_at) {
             throw new OtpException('حساب تلگرام یا شماره موبایل مدیر متصل و تأیید نشده است.');
         }
 
-        $mobile = $admin->mobile;
+        $mobile = $admin->mobile ?: 'admin-'.$admin->id;
         $purpose = 'admin_two_factor';
         $last = LoginOtp::where('mobile', $mobile)->where('purpose', $purpose)->latest('id')->first();
         if ($last && $last->created_at->diffInSeconds(now()) < 60) {
@@ -114,7 +114,7 @@ class AdminTelegramService
             return 'telegram';
         } catch (Throwable $exception) {
             report($exception);
-            if (! $admin->two_factor_sms_enabled || ! $admin->mobile_verified_at) {
+            if (! $admin->two_factor_sms_enabled || ! $admin->mobile || ! $admin->mobile_verified_at) {
                 throw new OtpException('ارسال تلگرام ناموفق بود و پیامک پشتیبان برای این حساب فعال نیست.');
             }
 
