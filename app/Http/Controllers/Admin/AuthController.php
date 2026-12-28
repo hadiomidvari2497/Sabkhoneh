@@ -65,7 +65,7 @@ class AuthController extends Controller
 
         return view('admin.two-factor', [
             // When Telegram is active, SMS is an automatic fallback, not a separate user-selected channel.
-            'smsAvailable' => ! $telegramAvailable && $user && $user->isActive() && $user->two_factor_enabled
+            'smsAvailable' => $user && $user->isActive() && $user->two_factor_enabled
                 && $user->two_factor_sms_enabled && $user->mobile && $user->mobile_verified_at,
             'telegramAvailable' => $telegramAvailable,
             'maskedMobile' => $user?->mobile ? substr($user->mobile, 0, 4).'*****'.substr($user->mobile, -2) : null,
@@ -74,7 +74,7 @@ class AuthController extends Controller
         ]);
     }
 
-    public function requestSmsChallenge(Request $request, OtpService $otp)
+    public function requestSmsChallenge(Request $request, OtpService $otp, AdminTelegramService $telegram)
     {
         $pending = $this->pendingChallenge($request);
         if (! $pending) {
@@ -88,12 +88,22 @@ class AuthController extends Controller
         }
 
         try {
-            $otp->issue($user->mobile, 'admin_two_factor');
+            if ($user->two_factor_telegram_enabled && $user->telegram_chat_id && $user->telegram_verified_at) {
+                $channel = $telegram->issueTwoFactorCode($user);
+                $status = match ($channel) {
+                    'both' => 'کد یکسان هم‌زمان به تلگرام و پیامک ارسال شد.',
+                    'telegram' => 'ارسال پیامک ناموفق بود؛ کد از طریق تلگرام ارسال شد.',
+                    default => 'تلگرام در دسترس نبود؛ کد از طریق پیامک ارسال شد.',
+                };
+            } else {
+                $otp->issue($user->mobile, 'admin_two_factor');
+                $status = 'کد ورود پیامکی ارسال شد.';
+            }
         } catch (OtpException $e) {
             return back()->with('two_factor_tab', 'sms')->withErrors(['code' => $e->getMessage()]);
         }
 
-        return back()->with('two_factor_tab', 'sms')->with('status', 'کد ورود پیامکی ارسال شد.');
+        return back()->with('two_factor_tab', 'sms')->with('status', $status);
     }
 
     public function verifySmsChallenge(Request $request, OtpService $otp)
@@ -152,9 +162,13 @@ class AuthController extends Controller
             return back()->with('two_factor_tab', 'telegram')->withErrors(['telegram_code' => 'ارسال کد از تلگرام و پیامک پشتیبان ناموفق بود. از روش احراز هویت یا کد بازیابی استفاده کنید.']);
         }
 
-        return back()->with('two_factor_tab', 'telegram')->with('status', $channel === 'telegram'
-            ? 'کد ورود از طریق تلگرام ارسال شد.'
-            : 'تلگرام در دسترس نبود؛ کد ورود از طریق پیامک پشتیبان ارسال شد.');
+        $status = match ($channel) {
+            'both' => 'کد یکسان هم‌زمان به تلگرام و پیامک ارسال شد.',
+            'telegram' => 'ارسال پیامک ناموفق بود؛ کد از طریق تلگرام ارسال شد.',
+            default => 'تلگرام در دسترس نبود؛ کد از طریق پیامک ارسال شد.',
+        };
+
+        return back()->with('two_factor_tab', 'telegram')->with('status', $status);
     }
 
     public function verifyTelegramChallenge(Request $request, OtpService $otp)
