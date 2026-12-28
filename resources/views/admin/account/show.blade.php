@@ -48,6 +48,34 @@
 @endif
 
 <div class="card" style="margin-top:16px">
+  <div class="page-h"><h2>اتصال ربات تلگرام مدیریت</h2></div>
+  <p style="line-height:1.9;margin:8px 0 12px">این اتصال فقط برای حساب مدیر اصلی سایت است و به پنل ساختمان‌ها یا کاربران عادی ارتباطی ندارد. کد ورود و هشدارهای مدیریتی از این ربات ارسال می‌شوند.</p>
+  @if(!$telegramConfigured)
+    <p class="muted">ابتدا توکن ربات را در متغیر محیطی <code>TELEGRAM_BOT_TOKEN</code> روی سرور قرار دهید و کش تنظیمات را بازسازی کنید.</p>
+  @elseif($me->telegram_chat_id && $me->telegram_verified_at)
+    <p><span class="pill">تلگرام متصل است</span></p>
+    <p class="muted">حساب تلگرام این مدیر با موفقیت تأیید شده است.</p>
+    @error('telegram_two_factor')<div class="e">{{ $message }}</div>@enderror
+    <form method="POST" action="{{ route('admin.account.telegram-two-factor') }}" style="margin:10px 0">@csrf
+      <input type="hidden" name="enabled" value="{{ $me->two_factor_telegram_enabled ? 0 : 1 }}">
+      <button class="btn {{ $me->two_factor_telegram_enabled ? 'sec' : '' }}" type="submit" @if(!$me->two_factor_enabled && !$me->two_factor_telegram_enabled) disabled @endif>{{ $me->two_factor_telegram_enabled ? 'غیرفعال‌کردن کد ورود تلگرام' : 'فعال‌سازی کد ورود تلگرام' }}</button>
+    </form>
+    <form method="POST" action="{{ route('admin.account.telegram.disconnect') }}" data-confirm="اتصال ربات تلگرام از این حساب قطع شود؟" data-confirm-title="قطع اتصال تلگرام">@csrf @method('DELETE')<button class="btn dng" type="submit">قطع اتصال تلگرام</button></form>
+  @else
+    <form method="POST" action="{{ route('admin.account.telegram.connect') }}">@csrf<button class="btn" type="submit">ساخت لینک اتصال به ربات</button></form>
+    @if(session('telegram_link'))
+      <div style="margin-top:12px;padding:12px;border:1px dashed var(--line);border-radius:10px">
+        <p style="margin:0 0 8px">۱. لینک را باز کنید و در ربات روی Start بزنید.</p>
+        <a href="{{ session('telegram_link') }}" target="_blank" rel="noopener noreferrer" dir="ltr" style="overflow-wrap:anywhere">{{ session('telegram_link') }}</a>
+        <p style="margin:12px 0 8px">۲. پس از Start، اتصال را تأیید کنید.</p>
+        <form method="POST" action="{{ route('admin.account.telegram.complete') }}">@csrf<button class="btn" type="submit">تأیید اتصال تلگرام</button></form>
+      </div>
+    @endif
+  @endif
+  @error('telegram')<div class="e">{{ $message }}</div>@enderror
+</div>
+
+<div class="card" style="margin-top:16px">
   <div class="page-h"><h2>شماره موبایل و ورود پیامکی</h2></div>
   <p style="line-height:1.9;margin:8px 0 12px">این شماره فقط برای حساب مدیر پنل کل سایت استفاده می‌شود. برای فعال‌کردن پیامک جایگزین Google Authenticator، ابتدا مالکیت شماره را تأیید کنید.</p>
   <form method="POST" action="{{ route('admin.account.mobile') }}">@csrf

@@ -110,10 +110,10 @@
         <div class="oc-secret" style="margin-top:10px;direction:ltr;text-align:left;overflow-wrap:anywhere">RCLONE_CONFIG={{ $settings['rclone_config_path'] }}<br>RCLONE_REMOTE={{ $settings['rclone_remote'] }}</div>
         <p class="oc-muted" style="margin-top:10px">پس از آماده‌سازی فایل تنظیمات، دسترسی خواندن آن را فقط به root و کاربر/گروه لازم برای اجرای برنامه بده. توکن‌ها را در چت یا لاگ‌ها منتشر نکن. در صورت تغییر متغیرهای محیطی، کش تنظیمات Laravel را بازسازی کن.</p>
       </div>
-      <div class="oc-section"><h4>هشدار پیامکی</h4><p class="oc-muted">پیامک از اتصال فعال و پیش‌فرض بخش «اتصال پیامک» ارسال می‌شود. هشدارها هنگام تغییر وضعیت سلامت (خرابی یا بازگشت به حالت سالم) فرستاده می‌شوند تا هر بار بررسی، پیامک تکراری ایجاد نکند.</p>
+      <div class="oc-section"><h4>هشدار تلگرام و پیامک پشتیبان</h4><p class="oc-muted">هشدار ابتدا به حساب‌های تلگرام متصل‌شدهٔ سوپرادمین ارسال می‌شود. اگر ارسال تلگرام ناموفق باشد، پیامک به شمارهٔ پشتیبان زیر فرستاده می‌شود. هشدارها فقط هنگام تغییر وضعیت سلامت ارسال می‌شوند.</p>
         <div class="oc-form">
           <div><label for="alert_mobile">شماره موبایل دریافت هشدار</label><input id="alert_mobile" name="alert_mobile" value="{{ old('alert_mobile',$settings['alert_mobile']) }}" placeholder="0912xxxxxxx"></div>
-          <div><label class="oc-check"><input type="checkbox" name="alert_enabled" value="1" @checked(old('alert_enabled',$settings['alert_enabled']))> هشدار پیامکی فعال باشد</label></div>
+          <div><label class="oc-check"><input type="checkbox" name="alert_enabled" value="1" @checked(old('alert_enabled',$settings['alert_enabled']))> هشدارهای مدیریتی فعال باشد</label></div>
         </div>
       </div>
       <div class="oc-actions"><button class="btn" type="submit">ذخیره تنظیمات</button></div>

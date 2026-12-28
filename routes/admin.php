@@ -48,6 +48,8 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/two-factor', [AuthController::class, 'verifyChallenge'])->middleware('throttle:admin-login')->name('two-factor.verify');
         Route::post('/two-factor/sms/request', [AuthController::class, 'requestSmsChallenge'])->middleware('throttle:admin-login')->name('two-factor.sms.request');
         Route::post('/two-factor/sms/verify', [AuthController::class, 'verifySmsChallenge'])->middleware('throttle:admin-login')->name('two-factor.sms.verify');
+        Route::post('/two-factor/telegram/request', [AuthController::class, 'requestTelegramChallenge'])->middleware('throttle:admin-login')->name('two-factor.telegram.request');
+        Route::post('/two-factor/telegram/verify', [AuthController::class, 'verifyTelegramChallenge'])->middleware('throttle:admin-login')->name('two-factor.telegram.verify');
         Route::post('/two-factor/recovery/verify', [AuthController::class, 'verifyRecoveryChallenge'])->middleware('throttle:admin-login')->name('two-factor.recovery.verify');
     });
 
@@ -101,6 +103,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
             Route::post('/mobile/request', 'requestMobileVerification')->middleware('throttle:5,1')->name('.mobile.request');
             Route::post('/mobile/verify', 'verifyMobile')->middleware('throttle:6,1')->name('.mobile.verify');
             Route::post('/sms-two-factor', 'toggleSmsTwoFactor')->middleware('throttle:5,1')->name('.sms-two-factor');
+            Route::post('/telegram/connect', 'connectTelegram')->middleware('throttle:5,1')->name('.telegram.connect');
+            Route::post('/telegram/complete', 'completeTelegram')->middleware('throttle:10,1')->name('.telegram.complete');
+            Route::post('/telegram-two-factor', 'toggleTelegramTwoFactor')->middleware('throttle:5,1')->name('.telegram-two-factor');
+            Route::delete('/telegram', 'disconnectTelegram')->middleware('throttle:5,1')->name('.telegram.disconnect');
             Route::post('/recovery-codes', 'generateRecoveryCodes')->middleware('throttle:3,1')->name('.recovery-codes');
             Route::get('/two-factor', 'twoFactorSetup')->name('.two-factor');
             Route::post('/two-factor', 'twoFactorConfirm')->middleware('throttle:6,1')->name('.two-factor.confirm');
