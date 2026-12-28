@@ -84,14 +84,17 @@ class AdminTelegramService
         return true;
     }
 
-    /** Telegram first; send the same one-time code by SMS only if Telegram fails. */
+    /** Sends one shared OTP independently through every enabled 2FA channel. */
     public function issueTwoFactorCode(AdminUser $admin): string
     {
-        if (! $admin->telegram_chat_id || ! $admin->telegram_verified_at) {
-            throw new OtpException('حساب تلگرام مدیر متصل و تأیید نشده است.');
+        $mobile = $admin->mobile ?: 'a'.base_convert((string) $admin->id, 10, 36);
+        $smsEnabled = (bool) ($admin->two_factor_sms_enabled && $admin->mobile && $admin->mobile_verified_at);
+        $telegramEnabled = (bool) ($admin->two_factor_telegram_enabled && $admin->telegram_chat_id && $admin->telegram_verified_at);
+
+        if (! $smsEnabled && ! $telegramEnabled) {
+            throw new OtpException('هیچ روش پیامکی یا تلگرامی برای این حساب فعال نیست.');
         }
 
-        $mobile = $admin->mobile ?: 'a'.base_convert((string) $admin->id, 10, 36);
         $purpose = 'admin_two_factor';
         $last = LoginOtp::where('mobile', $mobile)->where('purpose', $purpose)->latest('id')->first();
         if ($last && $last->created_at->diffInSeconds(now()) < 60) {
@@ -113,22 +116,32 @@ class AdminTelegramService
             ]);
         });
 
-        try {
-            $this->sendMessage((string) $admin->telegram_chat_id, "صابخونه | کد ورود پنل مدیریت\n\nکد تأیید: {$code}\nاعتبار: ۲ دقیقه\nاگر شما درخواست ورود نداده‌اید، این پیام را نادیده بگیرید.");
-            return 'telegram';
-        } catch (Throwable $exception) {
-            report($exception);
-            if (! $admin->two_factor_sms_enabled || ! $admin->mobile || ! $admin->mobile_verified_at) {
-                throw new OtpException('ارسال تلگرام ناموفق بود و پیامک پشتیبان برای این حساب فعال نیست.');
-            }
+        $telegramSent = false;
+        $smsSent = false;
 
-            $log = $this->sms->sendTemplate('otp', $mobile, ['code' => $code]);
-            if ($log->status === 'failed') {
-                throw new OtpException('ارسال تلگرام و پیامک پشتیبان ناموفق بود.');
+        if ($telegramEnabled) {
+            try {
+                $this->sendMessage((string) $admin->telegram_chat_id, "صابخونه | کد ورود پنل مدیریت\\n\\nکد تأیید: {$code}\\nاعتبار: ۲ دقیقه\\nاگر شما درخواست ورود نداده‌اید، این پیام را نادیده بگیرید.");
+                $telegramSent = true;
+            } catch (Throwable $exception) {
+                report($exception);
             }
-
-            return 'sms';
         }
+
+        if ($smsEnabled) {
+            try {
+                $log = $this->sms->sendTemplate('otp', $mobile, ['code' => $code]);
+                $smsSent = $log->status !== 'failed';
+            } catch (Throwable $exception) {
+                report($exception);
+            }
+        }
+
+        if (! $telegramSent && ! $smsSent) {
+            throw new OtpException('ارسال کد از طریق تلگرام و پیامک ناموفق بود. تنظیمات هر دو روش را بررسی کنید.');
+        }
+
+        return $telegramSent && $smsSent ? 'both' : ($telegramSent ? 'telegram' : 'sms');
     }
 
     /** Returns true only when every connected active super-admin received the alert. */
