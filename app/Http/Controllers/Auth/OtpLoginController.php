@@ -1,19 +1,19 @@
 <?php
 
-namespace App\\Http\\Controllers\\Auth;
+namespace App\Http\Controllers\Auth;
 
-use App\\Exceptions\\InvitationException;
-use App\\Exceptions\\OtpException;
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\SiteSetting;
-use App\\Models\\User;
-use App\\Services\\Auth\\InvitationService;
-use App\\Services\\Auth\\LoginDestinationService;
-use App\\Services\\Auth\\PostLoginRedirect;
-use App\\Services\\Auth\\OtpService;
-use App\\Support\\MobileNumber;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\Auth;
+use App\Exceptions\InvitationException;
+use App\Exceptions\OtpException;
+use App\Http\Controllers\Controller;
+use App\Models\SiteSetting;
+use App\Models\User;
+use App\Services\Auth\InvitationService;
+use App\Services\Auth\LoginDestinationService;
+use App\Services\Auth\PostLoginRedirect;
+use App\Services\Auth\OtpService;
+use App\Support\MobileNumber;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class OtpLoginController extends Controller
 {
@@ -109,7 +109,7 @@ class OtpLoginController extends Controller
             return redirect()->route('login')->withErrors(['mobile' => 'ورود با کد پیامکی در حال حاضر غیرفعال است.']);
         }
 
-        if (! $mobile || ! preg_match('/^\\d{6}$/', $code) || ! $otp->verify($mobile, $code, 'login')) {
+        if (! $mobile || ! preg_match('/^\d{6}$/', $code) || ! $otp->verify($mobile, $code, 'login')) {
             return back()->withErrors(['code' => 'کد واردشده نادرست یا منقضی است.']);
         }
 
@@ -131,7 +131,7 @@ class OtpLoginController extends Controller
         if ($inviteToken) {
             try {
                 $invitation = $invitations->accept($inviteToken, $user);
-                $membershipId = \\Illuminate\\Support\\Facades\\DB::table('building_user_roles')
+                $membershipId = \Illuminate\Support\Facades\DB::table('building_user_roles')
                     ->where('user_id', $user->id)->where('building_id', $invitation->building_id)
                     ->where('role_id', $invitation->role_id)->where('status', 'active')->value('id');
                 if ($membershipId) {
