@@ -22,7 +22,7 @@ use Throwable;
 class CheckOperationsHealth extends Command
 {
     protected $signature = 'borjik:health-check';
-    protected $description = 'Record health checks and send SMS on incidents or recovery';
+    protected $description = 'Record health checks and notify site administrators via Telegram with SMS fallback';
 
     public function handle(AdminTelegramService $telegram): int
     {
