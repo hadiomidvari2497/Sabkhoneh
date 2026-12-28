@@ -5,6 +5,9 @@ namespace App\Services\Sms;
 use App\Jobs\SendSmsJob;
 use App\Models\SmsLog;
 use App\Models\SmsTemplate;
+use App\Models\User;
+use App\Services\BaleNotificationDelivery;
+use App\Services\NotificationChannelPreferences;
 use Throwable;
 
 /** رندر قالب ← ثبت لاگ ← ارسال فوری به‌صورت پیش‌فرض؛ صف اختیاری است. */
@@ -13,6 +16,8 @@ class SmsSender
     public function sendTemplate(string $key, string $mobile, array $vars = [], ?int $userId = null, ?int $buildingId = null): SmsLog
     {
         $body = $this->render($key, $vars, $buildingId);
+        $user = $userId ? User::query()->with('baleConnection')->find($userId) : null;
+        $channel = $user ? app(NotificationChannelPreferences::class)->channel($user, $key) : 'sms';
         $sensitive = in_array($key, config('sms.sensitive', []), true);
 
         $log = SmsLog::create([
@@ -23,6 +28,18 @@ class SmsSender
             'body' => $sensitive ? '[محرمانه]' : $body,
             'status' => 'queued',
         ]);
+
+        if ($user?->baleConnection?->chat_id && $channel === 'bale') {
+            $sent = app(BaleNotificationDelivery::class)->sendToUser($user->id, $key, $body);
+            if ($sent) {
+                $log->update(['status' => 'sent', 'gateway' => 'Bale', 'sent_at' => now()]);
+                $log->refresh();
+        if ($log->status === 'failed') {
+            app(BaleNotificationDelivery::class)->sendToUser($userId, $key, $body);
+        }
+        return $log->fresh();
+            }
+        }
 
         if (config('sms.queue', false)) {
             SendSmsJob::dispatch($log->id, $mobile, $body, $key, $vars);
