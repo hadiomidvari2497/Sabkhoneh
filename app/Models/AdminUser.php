@@ -24,6 +24,8 @@ class AdminUser extends Authenticatable
         return [
             'two_factor_enabled' => 'boolean',
             'two_factor_sms_enabled' => 'boolean',
+            'two_factor_telegram_enabled' => 'boolean',
+            'telegram_verified_at' => 'datetime',
             'two_factor_recovery_codes' => 'array',
             'mobile_verified_at' => 'datetime',
             'is_super' => 'boolean',
