@@ -175,7 +175,7 @@ class AuthController extends Controller
             $telegram->issueTwoFactorCode($user, 'bale');
         } catch (OtpException $exception) {
             return back()->with('two_factor_tab', 'otp')->withErrors(['otp_code' => $exception->getMessage()]);
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             report($exception);
             return back()->with('two_factor_tab', 'otp')->withErrors(['otp_code' => 'ارسال کد از طریق بله ناموفق بود.']);
         }
