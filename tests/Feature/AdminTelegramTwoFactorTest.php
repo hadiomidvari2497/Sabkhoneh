@@ -114,7 +114,7 @@ class AdminTelegramTwoFactorTest extends TestCase
         $admin = $this->admin();
         $this->post(route('admin.login.submit'), ['username' => $admin->username, 'password' => 'secret-pass-1'])
             ->assertRedirect(route('admin.two-factor.challenge'));
-        $this->get(route('admin.two-factor.challenge'))->assertOk()->assertSee('پیامک یا تلگرام')->assertSee('ارسال از طریق تلگرام');
+        $this->get(route('admin.two-factor.challenge'))->assertOk()->assertSee('پیامک، تلگرام یا بله')->assertSee('ارسال از طریق تلگرام');
         $this->post(route('admin.two-factor.telegram.request'))->assertRedirect();
         $this->assertNotNull($code);
         $this->post(route('admin.two-factor.otp.verify'), ['code' => $code])
@@ -141,7 +141,7 @@ class AdminTelegramTwoFactorTest extends TestCase
         $this->post(route('admin.login.submit'), ['username' => $admin->username, 'password' => 'secret-pass-1'])
             ->assertRedirect(route('admin.two-factor.challenge'));
         $this->get(route('admin.two-factor.challenge'))->assertOk()
-            ->assertSee('پیامک یا تلگرام')
+            ->assertSee('پیامک، تلگرام یا بله')
             ->assertSee('ارسال از طریق پیامک')
             ->assertSee('ارسال از طریق تلگرام');
         $this->post(route('admin.two-factor.telegram.request'))->assertRedirect();
