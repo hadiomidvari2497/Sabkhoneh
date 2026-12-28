@@ -93,18 +93,22 @@ class AdminTelegramService
     /** Sends a one-time code only through the channel explicitly selected by the administrator. */
     public function issueTwoFactorCode(AdminUser $admin, string $channel): string
     {
-        if (! in_array($channel, ['sms', 'telegram'], true)) {
+        if (! in_array($channel, ['sms', 'telegram', 'bale'], true)) {
             throw new \InvalidArgumentException('Unsupported two-factor channel.');
         }
 
+        $admin->loadMissing('baleConnection');
         $mobile = $admin->mobile ?: 'a'.base_convert((string) $admin->id, 10, 36);
         $smsEnabled = (bool) ($admin->two_factor_sms_enabled && $admin->mobile && $admin->mobile_verified_at);
         $telegramEnabled = (bool) ($admin->two_factor_telegram_enabled && $admin->telegram_chat_id && $admin->telegram_verified_at);
+        $baleEnabled = (bool) ($admin->baleConnection?->chat_id && filled(config('bale.bot_token')));
 
-        if (($channel === 'sms' && ! $smsEnabled) || ($channel === 'telegram' && ! $telegramEnabled)) {
-            throw new OtpException($channel === 'sms'
-                ? 'ورود پیامکی برای این حساب فعال نیست.'
-                : 'ورود تلگرامی برای این حساب فعال نیست.');
+        if (($channel === 'sms' && ! $smsEnabled) || ($channel === 'telegram' && ! $telegramEnabled) || ($channel === 'bale' && ! $baleEnabled)) {
+            throw new OtpException(match ($channel) {
+                'sms' => 'ورود پیامکی برای این حساب فعال نیست.',
+                'telegram' => 'ورود تلگرامی برای این حساب فعال نیست.',
+                default => 'برای ورود از طریق بله، ابتدا حساب بله مدیر را به صابخونه متصل کنید.',
+            });
         }
 
         $purpose = 'admin_two_factor';
@@ -118,8 +122,11 @@ class AdminTelegramService
 
         $code = (string) random_int(100000, 999999);
         try {
+            $message = "صابخونه | کد ورود پنل مدیریت\n\nکد تأیید: {$code}\nاعتبار: ۲ دقیقه\nاگر شما درخواست ورود نداده‌اید، این پیام را نادیده بگیرید.";
             if ($channel === 'telegram') {
-                $this->sendMessage((string) $admin->telegram_chat_id, "صابخونه | کد ورود پنل مدیریت\n\nکد تأیید: {$code}\nاعتبار: ۲ دقیقه\nاگر شما درخواست ورود نداده‌اید، این پیام را نادیده بگیرید.");
+                $this->sendMessage((string) $admin->telegram_chat_id, $message);
+            } elseif ($channel === 'bale') {
+                app(BaleBotService::class)->sendMessage((string) $admin->baleConnection->chat_id, $message);
             } else {
                 $log = $this->sms->sendTemplate('otp', $mobile, ['code' => $code]);
                 if ($log->status === 'failed') {
@@ -128,9 +135,11 @@ class AdminTelegramService
             }
         } catch (Throwable $exception) {
             report($exception);
-            throw new OtpException($channel === 'telegram'
-                ? 'ارسال کد از طریق تلگرام ناموفق بود. دوباره تلاش کنید یا روش پیامکی را انتخاب کنید.'
-                : 'ارسال کد از طریق پیامک ناموفق بود. دوباره تلاش کنید یا روش تلگرامی را انتخاب کنید.');
+            throw new OtpException(match ($channel) {
+                'telegram' => 'ارسال کد از طریق تلگرام ناموفق بود. دوباره تلاش کنید یا روش دیگری را انتخاب کنید.',
+                'bale' => 'ارسال کد از طریق بله ناموفق بود. دوباره تلاش کنید یا روش دیگری را انتخاب کنید.',
+                default => 'ارسال کد از طریق پیامک ناموفق بود. دوباره تلاش کنید یا روش دیگری را انتخاب کنید.',
+            });
         }
 
         DB::transaction(function () use ($mobile, $purpose, $code) {
