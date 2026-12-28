@@ -1,17 +1,20 @@
-@php($channelLabels = $isAdmin ? ['telegram' => 'تلگرام', 'sms' => 'پیامک', 'bale' => 'فقط بله', 'both' => 'پیامک و بله'] : ['sms' => 'پیامک', 'bale' => 'فقط بله', 'both' => 'پیامک و بله'])
+@php($channelLabels = $isAdmin ? ['telegram' => 'تلگرام', 'sms' => 'پیامک', 'bale' => 'بله'] : ['sms' => 'پیامک', 'bale' => 'بله'])
 <div class="card" style="margin-top:18px">
   <h2>کانال دریافت اعلان‌ها</h2>
-  <p class="muted">برای هر نوع اعلان، روش دلخواه را جداگانه انتخاب کنید. اگر پیامک انتخاب شده باشد و ارسال آن ناموفق شود، صابخونه در صورت اتصال حساب، پیام را از طریق بله هم ارسال می‌کند.</p>
+  <p class="muted">برای هر نوع اعلان می‌توانید یک یا چند کانال را هم‌زمان انتخاب کنید. اگر ارسال پیامک ناموفق شود، در صورت اتصال حساب، بله نیز به‌عنوان مسیر جایگزین امتحان می‌شود.</p>
   <form method="POST" action="{{ $preferencesRoute }}">
     @csrf
     @foreach($channelTemplateLabels as $key => $label)
-      <div style="display:flex;gap:12px;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap">
+      <div style="display:flex;gap:14px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);flex-wrap:wrap">
         <strong>{{ $label }}</strong>
-        <select name="channels[{{ $key }}]" aria-label="کانال {{ $label }}" style="min-width:160px">
+        <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
           @foreach($channelLabels as $value => $text)
-            <option value="{{ $value }}" @selected(($channelPreferences[$key] ?? ($isAdmin ? 'telegram' : 'sms')) === $value)>{{ $text }}</option>
+            <label style="display:inline-flex;gap:6px;align-items:center">
+              <input type="checkbox" name="channels[{{ $key }}][]" value="{{ $value }}" @checked(in_array($value, $channelPreferences[$key] ?? [], true))>
+              {{ $text }}
+            </label>
           @endforeach
-        </select>
+        </div>
       </div>
     @endforeach
     <button class="btn" type="submit" style="margin-top:14px">ذخیره تنظیمات اعلان‌ها</button>
