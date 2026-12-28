@@ -40,9 +40,13 @@ class NotificationChannelPreferences
         $account->forceFill(['notification_channels' => $clean])->save();
     }
 
+    public function channel(Model $account, string $templateKey): string
+    {
+        return $this->for($account)[$templateKey] ?? 'sms';
+    }
+
     public function usesBale(Model $account, string $templateKey): bool
     {
-        $choice = $this->for($account)[$templateKey] ?? 'sms';
-        return in_array($choice, ['bale', 'both'], true);
+        return in_array($this->channel($account, $templateKey), ['bale', 'both'], true);
     }
 }
