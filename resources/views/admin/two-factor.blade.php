@@ -43,10 +43,10 @@
   @if($smsAvailable)
     <section class="two-factor-panel {{ session('two_factor_tab') === 'sms' ? 'is-visible' : '' }}" id="sms-panel" role="tabpanel" aria-labelledby="sms-tab" data-panel="sms" {{ session('two_factor_tab') === 'sms' ? '' : 'hidden' }}>
       <div class="method-title"><span class="method-dot"></span><b>ورود با کد پیامکی</b></div>
-      <p class="method-description">کد یک‌بارمصرف برای شماره زیر ارسال می‌شود.</p>
+      <p class="method-description">کد یک‌بارمصرف برای شماره زیر ارسال می‌شود؛ اگر تلگرام هم فعال باشد، همان کد هم‌زمان به هر دو مسیر می‌رسد.</p>
       <div class="masked-mobile" dir="ltr"><span aria-hidden="true">✉</span>{{ $maskedMobile }}</div>
       <form method="POST" action="{{ route('admin.two-factor.sms.request') }}">@csrf
-        <button class="btn btn-outline" type="submit">ارسال کد پیامکی</button>
+        <button class="btn btn-outline" type="submit">ارسال کد به تلگرام و پیامک</button>
       </form>
       <div class="sms-code-divider"><span>پس از دریافت پیامک</span></div>
       <form method="POST" action="{{ route('admin.two-factor.sms.verify') }}">@csrf
@@ -62,9 +62,9 @@
   @if($telegramAvailable)
     <section class="two-factor-panel {{ session('two_factor_tab') === 'telegram' ? 'is-visible' : '' }}" id="telegram-panel" role="tabpanel" aria-labelledby="telegram-tab" data-panel="telegram" {{ session('two_factor_tab') === 'telegram' ? '' : 'hidden' }}>
       <div class="method-title"><span class="method-dot"></span><b>ورود با کد تلگرام</b></div>
-      <p class="method-description">کد یک‌بارمصرف به ربات تلگرام متصل‌شده به حساب مدیر ارسال می‌شود. اگر ارسال تلگرام ناموفق باشد، پیامک پشتیبانِ فعال‌شده به‌صورت خودکار استفاده می‌شود.</p>
+      <p class="method-description">یک کد یکسان به‌صورت هم‌زمان از طریق تلگرام و پیامک ارسال می‌شود. می‌توانی کد دریافتی از هرکدام را وارد کنی.</p>
       <form method="POST" action="{{ route('admin.two-factor.telegram.request') }}">@csrf
-        <button class="btn btn-outline" type="submit">ارسال کد ورود به تلگرام</button>
+        <button class="btn btn-outline" type="submit">ارسال کد به تلگرام و پیامک</button>
       </form>
       <div class="sms-code-divider"><span>پس از دریافت کد</span></div>
       <form method="POST" action="{{ route('admin.two-factor.telegram.verify') }}">@csrf
