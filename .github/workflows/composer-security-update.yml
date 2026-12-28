@@ -43,6 +43,7 @@ jobs:
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git add composer.lock
             git commit -m "fix: update vulnerable Symfony and dotenv dependencies"
+            git pull --rebase origin "$GITHUB_REF_NAME"
             git push
           fi
 
