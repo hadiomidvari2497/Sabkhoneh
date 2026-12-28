@@ -59,10 +59,10 @@ class AdminTelegramTwoFactorTest extends TestCase
         $admin = $this->admin();
         $this->post(route('admin.login.submit'), ['username' => $admin->username, 'password' => 'secret-pass-1'])
             ->assertRedirect(route('admin.two-factor.challenge'));
-        $this->get(route('admin.two-factor.challenge'))->assertOk()->assertSee('تلگرام');
+        $this->get(route('admin.two-factor.challenge'))->assertOk()->assertSee('پیامک یا تلگرام')->assertSee('ارسال از طریق تلگرام');
         $this->post(route('admin.two-factor.telegram.request'))->assertRedirect();
         $this->assertNotNull($code);
-        $this->post(route('admin.two-factor.telegram.verify'), ['code' => $code])
+        $this->post(route('admin.two-factor.otp.verify'), ['code' => $code])
             ->assertRedirect(route('admin.dashboard'));
         $this->assertAuthenticatedAs($admin, 'admin');
         $this->assertSame([], $this->gateway->sent);
@@ -85,14 +85,12 @@ class AdminTelegramTwoFactorTest extends TestCase
 
         $this->post(route('admin.login.submit'), ['username' => $admin->username, 'password' => 'secret-pass-1'])
             ->assertRedirect(route('admin.two-factor.challenge'));
-        $this->get(route('admin.two-factor.challenge'))->assertOk()->assertSee('تلگرام')->assertSee('پیامک');
+        $this->get(route('admin.two-factor.challenge'))->assertOk()->assertSee('پیامک یا تلگرام')->assertSee('ارسال از طریق پیامک')->assertSee('ارسال از طریق تلگرام');
         $this->post(route('admin.two-factor.telegram.request'))->assertRedirect();
         $this->assertNotNull($telegramCode);
-        $this->assertCount(1, $this->gateway->sent);
-        preg_match('/\\b(\\d{6})\\b/', $this->gateway->sent[0][1], $smsMatches);
-        $this->assertSame($telegramCode, $smsMatches[1] ?? null);
+        $this->assertSame([], $this->gateway->sent);
 
-        $this->post(route('admin.two-factor.sms.verify'), ['code' => $telegramCode])
+        $this->post(route('admin.two-factor.otp.verify'), ['code' => $telegramCode])
             ->assertRedirect(route('admin.dashboard'));
         $this->assertAuthenticatedAs($admin, 'admin');
     }
@@ -109,15 +107,15 @@ class AdminTelegramTwoFactorTest extends TestCase
         $this->post(route('admin.login.submit'), ['username' => $admin->username, 'password' => 'secret-pass-1'])
             ->assertRedirect(route('admin.two-factor.challenge'));
         $this->post(route('admin.two-factor.telegram.request'))->assertRedirect();
-        $this->assertCount(1, $this->gateway->sent);
+        $this->assertCount(0, $this->gateway->sent);
         preg_match('/\\b(\\d{6})\\b/', $this->gateway->sent[0][1], $matches);
         $this->assertNotEmpty($matches[1] ?? null);
-        $this->post(route('admin.two-factor.sms.verify'), ['code' => $matches[1]])
+        $this->post(route('admin.two-factor.otp.verify'), ['code' => $matches[1]])
             ->assertRedirect(route('admin.dashboard'));
         $this->assertAuthenticatedAs($admin, 'admin');
     }
 
-    public function test_sms_is_used_only_when_telegram_delivery_fails(): void
+    public function test_selected_telegram_channel_does_not_fall_back_to_sms_when_delivery_fails(): void
     {
         Http::fake(['https://api.telegram.org/*' => Http::response(['ok' => false, 'description' => 'unavailable'], 503)]);
         $admin = $this->admin([
@@ -129,7 +127,6 @@ class AdminTelegramTwoFactorTest extends TestCase
         $this->post(route('admin.login.submit'), ['username' => $admin->username, 'password' => 'secret-pass-1'])
             ->assertRedirect(route('admin.two-factor.challenge'));
         $this->post(route('admin.two-factor.telegram.request'))->assertRedirect();
-        $this->assertCount(1, $this->gateway->sent);
-        $this->assertSame('09123456789', $this->gateway->sent[0][0]);
+        $this->assertCount(0, $this->gateway->sent);
     }
 }
