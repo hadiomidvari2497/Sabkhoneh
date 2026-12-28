@@ -100,7 +100,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::prefix('account')->name('account')->controller(AccountController::class)->group(function () {
             Route::get('/bale', [BaleConnectionController::class, 'show'])->name('.bale');
-            Route::post('/bale/connect', [BaleConnectionController::class, 'connect'])->middleware('throttle:5,1')->name('.bale.connect');
+            Route::post('/bale/connect', [BaleConnectionController::class, 'connect'])->middleware('throttle:10,1')->name('.bale.connect');
             Route::delete('/bale', [BaleConnectionController::class, 'disconnect'])->name('.bale.disconnect');
             Route::get('/', 'show');
             Route::post('/password', 'password')->middleware('throttle:5,1')->name('.password');
