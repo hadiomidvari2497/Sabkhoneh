@@ -168,7 +168,7 @@ class AuthController extends Controller
             return redirect()->route('admin.login')->withErrors(['username' => 'ورود ممکن نیست.']);
         }
 
-        $otpMobile = $user->mobile ?: 'admin-'.$user->id;
+        $otpMobile = $user->mobile ?: 'a'.base_convert((string) $user->id, 10, 36);
         $ok = $otp->verify($otpMobile, MobileNumber::toLatinDigits($data['code']), 'admin_two_factor');
         if (! $ok) {
             $pending['tries']++;
