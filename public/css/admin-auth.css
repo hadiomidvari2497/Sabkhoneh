@@ -39,8 +39,33 @@
 .facade i{border-radius:40px 40px 4px 4px;background:#08191f;transition:background-color .35s,box-shadow .35s}
 .facade i.on,.facade i.lit{background:var(--saffron);box-shadow:0 0 22px rgba(240,178,74,.45)}
 
-/* تأیید دومرحله‌ای همین قالب را دارد و جای بیشتری می‌خواهد */
-.admin-auth .two-factor-page{max-width:380px}
+/* تأیید دومرحله‌ای: جمع‌وجور */
+.admin-auth .two-factor-page{width:100%;max-width:340px;margin-inline:auto;text-align:center}
+.admin-auth .two-factor-heading .h1{font-size:22px}
+.admin-auth .two-factor-heading .lead{margin-bottom:18px}
+.two-factor-tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;margin-bottom:16px;border-radius:12px;background:#eef4f3}
+.two-factor-tab{min-height:38px;border:0;border-radius:9px;background:none;color:var(--muted);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}
+.two-factor-tab.is-active{background:#fff;color:var(--pine);box-shadow:0 2px 8px rgba(10,58,53,.12)}
+.two-factor-panel[hidden],.recovery-access[hidden]{display:none}
+.admin-auth .two-factor-panel .field{margin-bottom:10px}
+.admin-auth .two-factor-panel .otp{min-height:50px;font-size:22px!important;letter-spacing:.4em;padding:8px!important}
+.admin-auth .two-factor-panel .btn{min-height:46px}
+.app-hint{margin-top:10px;font-size:11.5px;color:var(--muted)}
+.send-label{margin-bottom:6px;font-size:12px;color:var(--muted);text-align:start}
+.send-row{display:flex;gap:8px;margin-bottom:12px}
+.send-row form{flex:1;min-width:0}
+.send-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;padding:6px 10px;border:1.5px solid var(--line);border-radius:12px;background:#fff;color:var(--pine);font:inherit;font-size:13px;font-weight:700;line-height:1.4;cursor:pointer;transition:border-color .15s,background .15s}
+.send-btn:hover{border-color:var(--jade);background:#f1f9f7}
+.send-btn svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--jade);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.send-btn span{text-align:start}
+.send-btn small{display:block;font-size:10.5px;font-weight:400;color:var(--muted)}
+.recovery-access{display:flex;flex-direction:column;margin-top:14px}
+.recovery-access a{color:var(--jade);font-size:12px;font-weight:700}
+.recovery-access span{font-size:11px;color:var(--muted)}
+.recovery-panel{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px}
+.recovery-panel .method-description{margin-bottom:10px;font-size:12px;color:var(--muted)}
+.admin-auth .recovery-panel .otp{font-size:15px!important;letter-spacing:.08em!important}
+.two-factor-page .fine{margin-top:16px}
 
 @media(max-width:900px){
   .admin-auth .shell{grid-template-columns:1fr;grid-template-rows:auto 1fr}
