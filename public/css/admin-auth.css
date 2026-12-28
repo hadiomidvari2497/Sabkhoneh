@@ -1,0 +1,54 @@
+/* ورود مدیر سیستم: نمای شبانه‌ی ساختمان. بعد از auth.css لود می‌شود. */
+.admin-auth{--night:#0a1f26;--pine:#0a3a35;--jade:#087f78;--jade-l:#13a895;--saffron:#f0b24a;--ink:#122b29;--muted:#5f7672;--line:#d5e1de;background:#fff}
+.admin-auth .shell{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);min-height:100vh;min-height:100dvh}
+.admin-auth [hidden]{display:none!important}
+
+/* فرم در سمت شروع، ساختمان کنار آن */
+.admin-auth .form-panel{order:1;background:#fff;padding:40px 24px}
+.admin-auth .fp-inner{width:min(380px,100%);padding:0;border:0;border-radius:0;box-shadow:none;background:none}
+.admin-auth .h1{font-size:30px;line-height:1.5;color:var(--pine);margin-bottom:4px}
+.admin-auth .lead{font-size:14px;color:var(--muted);margin-bottom:28px}
+
+.admin-auth .field{margin-bottom:18px}
+.admin-auth .field label{font-weight:700;color:var(--ink)}
+.admin-auth .field input{min-height:52px;border:1.5px solid var(--line);border-radius:12px;background:#f7faf9;font-size:16px}
+.admin-auth .field input:focus{background:#fff;border-color:var(--jade);box-shadow:0 0 0 4px rgba(19,168,149,.18)}
+.admin-auth .field input[aria-invalid=true]{border-color:var(--err)}
+/* ورودی ltr و دکمه در سمت چپ است */
+.admin-auth .pw input{padding-left:74px}
+.admin-auth .pw button{left:6px;right:auto}
+.admin-auth .pw button{min-height:44px;min-width:56px;border-radius:9px;color:var(--jade);font-weight:700}
+.admin-auth .key-warning{margin-top:8px;font-size:12.5px;color:#8a5300}
+.admin-auth .login-error{margin-bottom:18px;padding:12px 14px;border-radius:12px;background:#fdeceb;color:#a92f27;font-size:13px}
+.admin-auth .check{display:flex;gap:10px;align-items:center;min-height:44px;margin-bottom:14px;font-size:13px;cursor:pointer}
+.admin-auth .check input{width:18px;height:18px;margin:0;accent-color:var(--jade)}
+.admin-auth .btn{min-height:54px;border-radius:12px;background:var(--pine);box-shadow:none;font-size:15px}
+.admin-auth .btn:hover{transform:none;background:var(--jade);box-shadow:none}
+.admin-auth .btn[disabled]{opacity:.7;cursor:progress}
+.admin-auth :is(button,a,input[type=checkbox]):focus-visible{outline:3px solid var(--saffron);outline-offset:2px}
+.admin-auth .fine{margin-top:28px;padding-top:18px;border-top:1px solid #edf2f0;font-size:12px;line-height:2}
+.admin-auth .fine a{color:var(--jade);font-weight:700}
+
+/* پنل ساختمان */
+.admin-auth .brand-panel{order:2;justify-content:flex-start;gap:32px;padding:36px 48px 0;background:radial-gradient(90% 60% at 20% 100%,#11403f,transparent 70%),var(--night)}
+.admin-auth .brand-panel:before,.admin-auth .brand-panel:after{display:none}
+.admin-auth .bp-mid{max-width:460px}
+.admin-auth .bp-mid h2{font-size:clamp(24px,2.6vw,36px);line-height:1.7;margin-bottom:8px;color:#fff}
+.admin-auth .bp-mid p{margin:0;color:#a9c7c5;opacity:1}
+.facade{display:grid;grid-template-columns:repeat(6,1fr);grid-auto-rows:minmax(0,1fr);gap:14px 16px;flex:1;min-height:260px;max-height:520px;width:min(460px,100%);margin:auto auto 0;padding:26px 26px 0;background:#0f2e36;border-radius:14px 14px 0 0;border-top:8px solid #1b454d}
+.facade i{border-radius:40px 40px 4px 4px;background:#08191f;transition:background-color .35s,box-shadow .35s}
+.facade i.on,.facade i.lit{background:var(--saffron);box-shadow:0 0 22px rgba(240,178,74,.45)}
+
+/* تأیید دومرحله‌ای همین قالب را دارد و جای بیشتری می‌خواهد */
+.admin-auth .two-factor-page{max-width:380px}
+
+@media(max-width:900px){
+  .admin-auth .shell{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .admin-auth .brand-panel{order:1;gap:14px;padding:18px 20px 0}
+  .admin-auth .bp-mid{display:none}
+  .admin-auth .form-panel{order:2;margin-top:0;padding:28px 20px calc(28px + env(safe-area-inset-bottom))}
+  .facade{grid-template-columns:repeat(9,1fr);grid-auto-rows:22px;min-height:0;flex:none;width:100%;gap:8px;padding:12px 14px 0;border-top-width:5px}
+  .facade i:nth-child(n+10){display:none}
+  .admin-auth .h1{font-size:24px}
+}
+@media(prefers-reduced-motion:reduce){.facade i{transition:none}}
