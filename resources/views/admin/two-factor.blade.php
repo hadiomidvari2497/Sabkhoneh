@@ -7,12 +7,12 @@
     <p class="lead">کد ۶ رقمی را وارد کنید.</p>
   </div>
   @php($tab = session('two_factor_tab', 'authenticator'))
-  @php($otpOn = $tab === 'otp' && ($smsAvailable || $telegramAvailable))
+  @php($otpOn = $tab === 'otp' && ($smsAvailable || $telegramAvailable || $baleAvailable))
 
-  @if($smsAvailable || $telegramAvailable)
+  @if($smsAvailable || $telegramAvailable || $baleAvailable)
     <div class="two-factor-tabs" role="tablist" aria-label="روش تأیید هویت">
       <button class="two-factor-tab {{ $otpOn ? '' : 'is-active' }}" id="authenticator-tab" type="button" role="tab" aria-selected="{{ $otpOn ? 'false' : 'true' }}" aria-controls="authenticator-panel" data-tab="authenticator">برنامه رمزساز</button>
-      <button class="two-factor-tab {{ $otpOn ? 'is-active' : '' }}" id="otp-tab" type="button" role="tab" aria-selected="{{ $otpOn ? 'true' : 'false' }}" aria-controls="otp-panel" data-tab="otp">پیامک یا تلگرام</button>
+      <button class="two-factor-tab {{ $otpOn ? 'is-active' : '' }}" id="otp-tab" type="button" role="tab" aria-selected="{{ $otpOn ? 'true' : 'false' }}" aria-controls="otp-panel" data-tab="otp">پیامک، تلگرام یا بله</button>
     </div>
   @endif
 
@@ -27,7 +27,7 @@
     <p class="app-hint">کد را از Google Authenticator یا برنامه مشابه بردارید.</p>
   </section>
 
-  @if($smsAvailable || $telegramAvailable)
+  @if($smsAvailable || $telegramAvailable || $baleAvailable)
     <section class="two-factor-panel {{ $otpOn ? 'is-visible' : '' }}" id="otp-panel" role="tabpanel" aria-labelledby="otp-tab" data-panel="otp" {{ $otpOn ? '' : 'hidden' }}>
       <p class="send-label">کد را بفرست با:</p>
       <div class="send-row">
@@ -44,6 +44,14 @@
             <button class="send-btn" type="submit" aria-label="ارسال از طریق تلگرام" title="ارسال از طریق تلگرام">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4 3 11l6 2 2 6 3-4 5 4z"/><path d="m9 13 8-6"/></svg>
               <span>تلگرام<small>ربات متصل</small></span>
+            </button>
+          </form>
+        @endif
+        @if($baleAvailable)
+          <form method="POST" action="{{ route('admin.two-factor.bale.request') }}">@csrf
+            <button class="send-btn" type="submit" aria-label="ارسال از طریق بله" title="ارسال از طریق بله">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4a8 8 0 1 1-4 15l-4 1 1-4a8 8 0 0 1 7-12Z"/><path d="m8.5 12 2.5 2.5 4.500-5"/></svg>
+              <span>بله<small>ربات متصل</small></span>
             </button>
           </form>
         @endif

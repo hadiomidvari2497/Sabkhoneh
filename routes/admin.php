@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Admin\AccountController;
+use App\Http\Controllers\Admin\BaleConnectionController;
+use App\Http\Controllers\NotificationChannelPreferencesController;
 use App\Http\Controllers\Admin\AiConnectorController;
 use App\Http\Controllers\Admin\ArticleController;
 use App\Http\Controllers\Admin\MarketingContentController;
@@ -49,6 +51,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/two-factor/sms/request', [AuthController::class, 'requestSmsChallenge'])->middleware('throttle:admin-login')->name('two-factor.sms.request');
         Route::post('/two-factor/sms/verify', [AuthController::class, 'verifySmsChallenge'])->middleware('throttle:admin-login')->name('two-factor.sms.verify');
         Route::post('/two-factor/telegram/request', [AuthController::class, 'requestTelegramChallenge'])->middleware('throttle:admin-login')->name('two-factor.telegram.request');
+        Route::post('/two-factor/bale/request', [AuthController::class, 'requestBaleChallenge'])->middleware('throttle:admin-login')->name('two-factor.bale.request');
         Route::post('/two-factor/telegram/verify', [AuthController::class, 'verifyTelegramChallenge'])->middleware('throttle:admin-login')->name('two-factor.telegram.verify');
         Route::post('/two-factor/otp/verify', [AuthController::class, 'verifyOtpChallenge'])->middleware('throttle:admin-login')->name('two-factor.otp.verify');
         Route::post('/two-factor/recovery/verify', [AuthController::class, 'verifyRecoveryChallenge'])->middleware('throttle:admin-login')->name('two-factor.recovery.verify');
@@ -98,6 +101,11 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/monitoring/performance/sample', [PerformanceMonitoringController::class, 'sampleNow'])->middleware('admin.can:logs.view')->middleware('throttle:6,1')->name('monitoring.performance.sample');
 
         Route::prefix('account')->name('account')->controller(AccountController::class)->group(function () {
+            Route::get('/bale', [BaleConnectionController::class, 'show'])->name('.bale');
+            Route::post('/bale/notification-channels', [NotificationChannelPreferencesController::class, 'admin'])->name('.bale.preferences');
+            Route::post('/bale/test-notification', [BaleConnectionController::class, 'testNotification'])->middleware('throttle:3,1')->name('.bale.test-notification');
+            Route::post('/bale/connect', [BaleConnectionController::class, 'connect'])->middleware('throttle:10,1')->name('.bale.connect');
+            Route::delete('/bale', [BaleConnectionController::class, 'disconnect'])->name('.bale.disconnect');
             Route::get('/', 'show');
             Route::post('/password', 'password')->middleware('throttle:5,1')->name('.password');
             Route::post('/mobile', 'saveMobile')->middleware('throttle:5,1')->name('.mobile');

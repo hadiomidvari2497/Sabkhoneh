@@ -4,6 +4,8 @@ namespace App\Jobs;
 
 use App\Models\SmsLog;
 use App\Services\Sms\SmsGateway;
+use App\Services\BaleNotificationDelivery;
+use App\Services\NotificationChannelPreferences;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -40,9 +42,16 @@ class SendSmsJob implements ShouldQueue
             $ref = $gateway->send($this->mobile, $this->body, $log->template_key ?: $this->templateKey, $this->templateVars);
             $label = method_exists($gateway, 'label') ? $gateway->label() : $label;
             $log->update(['status' => 'sent', 'provider_ref' => $ref, 'gateway' => $label, 'error' => null, 'sent_at' => now()]);
+            $user = $log->user;
+            if ($user && app(NotificationChannelPreferences::class)->channel($user, (string) ($log->template_key ?: $this->templateKey)) === 'both') {
+                app(BaleNotificationDelivery::class)->sendToUser($user->id, (string) ($log->template_key ?: $this->templateKey), $this->body);
+            }
         } catch (Throwable $e) {
             $label = method_exists($gateway, 'label') ? $gateway->label() : $label;
             $log->update(['status' => 'failed', 'gateway' => $label, 'error' => Str::limit($e->getMessage(), 250, '…')]);
+            if ($this->attempts() >= $this->tries) {
+                app(BaleNotificationDelivery::class)->sendToUser($log->user_id, (string) ($log->template_key ?: $this->templateKey), $this->body);
+            }
             throw $e;
         }
     }
