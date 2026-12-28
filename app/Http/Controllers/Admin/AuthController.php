@@ -74,7 +74,7 @@ class AuthController extends Controller
         ]);
     }
 
-    public function requestSmsChallenge(Request $request, OtpService $otp, AdminTelegramService $telegram)
+    public function requestSmsChallenge(Request $request, AdminTelegramService $telegram)
     {
         $pending = $this->pendingChallenge($request);
         if (! $pending) {
@@ -82,28 +82,20 @@ class AuthController extends Controller
         }
 
         $user = AdminUser::find($pending['id']);
-        if (! $user || ! $user->isActive() || ! $user->two_factor_enabled || ! $user->two_factor_sms_enabled
-            || ! $user->mobile || ! $user->mobile_verified_at) {
-            return back()->with('two_factor_tab', 'sms')->withErrors(['code' => 'ورود پیامکی برای این حساب فعال نیست.']);
+        if (! $user || ! $user->isActive() || ! $user->two_factor_enabled) {
+            return redirect()->route('admin.login')->with('error', 'ورود ممکن نیست.');
         }
 
         try {
-            if ($user->two_factor_telegram_enabled && $user->telegram_chat_id && $user->telegram_verified_at) {
-                $channel = $telegram->issueTwoFactorCode($user);
-                $status = match ($channel) {
-                    'both' => 'کد یکسان هم‌زمان به تلگرام و پیامک ارسال شد.',
-                    'telegram' => 'ارسال پیامک ناموفق بود؛ کد از طریق تلگرام ارسال شد.',
-                    default => 'تلگرام در دسترس نبود؛ کد از طریق پیامک ارسال شد.',
-                };
-            } else {
-                $otp->issue($user->mobile, 'admin_two_factor');
-                $status = 'کد ورود پیامکی ارسال شد.';
-            }
-        } catch (OtpException $e) {
-            return back()->with('two_factor_tab', 'sms')->withErrors(['code' => $e->getMessage()]);
+            $telegram->issueTwoFactorCode($user, 'sms');
+        } catch (OtpException $exception) {
+            return back()->with('two_factor_tab', 'otp')->withErrors(['otp_code' => $exception->getMessage()]);
+        } catch (\\Throwable $exception) {
+            report($exception);
+            return back()->with('two_factor_tab', 'otp')->withErrors(['otp_code' => 'ارسال کد پیامکی ناموفق بود.']);
         }
 
-        return back()->with('two_factor_tab', 'sms')->with('status', $status);
+        return back()->with('two_factor_tab', 'otp')->with('status', 'کد ورود فقط از طریق پیامک ارسال شد.');
     }
 
     public function verifySmsChallenge(Request $request, OtpService $otp)
@@ -148,27 +140,20 @@ class AuthController extends Controller
         }
 
         $user = AdminUser::find($pending['id']);
-        if (! $user || ! $user->isActive() || ! $user->two_factor_enabled
-            || ! $user->two_factor_telegram_enabled || ! $user->telegram_chat_id || ! $user->telegram_verified_at) {
-            return back()->with('two_factor_tab', 'telegram')->withErrors(['telegram_code' => 'ورود تلگرامی برای این حساب فعال نیست.']);
+        if (! $user || ! $user->isActive() || ! $user->two_factor_enabled) {
+            return redirect()->route('admin.login')->with('error', 'ورود ممکن نیست.');
         }
 
         try {
-            $channel = $telegram->issueTwoFactorCode($user);
+            $telegram->issueTwoFactorCode($user, 'telegram');
         } catch (OtpException $exception) {
-            return back()->with('two_factor_tab', 'telegram')->withErrors(['telegram_code' => $exception->getMessage()]);
-        } catch (\Throwable $exception) {
+            return back()->with('two_factor_tab', 'otp')->withErrors(['otp_code' => $exception->getMessage()]);
+        } catch (\\Throwable $exception) {
             report($exception);
-            return back()->with('two_factor_tab', 'telegram')->withErrors(['telegram_code' => 'ارسال کد از تلگرام و پیامک پشتیبان ناموفق بود. از روش احراز هویت یا کد بازیابی استفاده کنید.']);
+            return back()->with('two_factor_tab', 'otp')->withErrors(['otp_code' => 'ارسال کد تلگرامی ناموفق بود.']);
         }
 
-        $status = match ($channel) {
-            'both' => 'کد یکسان هم‌زمان به تلگرام و پیامک ارسال شد.',
-            'telegram' => 'ارسال پیامک ناموفق بود؛ کد از طریق تلگرام ارسال شد.',
-            default => 'تلگرام در دسترس نبود؛ کد از طریق پیامک ارسال شد.',
-        };
-
-        return back()->with('two_factor_tab', 'telegram')->with('status', $status);
+        return back()->with('two_factor_tab', 'otp')->with('status', 'کد ورود فقط از طریق تلگرام ارسال شد.');
     }
 
     public function verifyTelegramChallenge(Request $request, OtpService $otp)
@@ -196,6 +181,38 @@ class AuthController extends Controller
             }
             $request->session()->put('admin_2fa', $pending);
             return back()->with('two_factor_tab', 'telegram')->withErrors(['telegram_code' => 'کد تلگرام یا پیامک پشتیبان نادرست یا منقضی شده است.']);
+        }
+
+        $request->session()->forget('admin_2fa');
+        return $this->finish($request, $user, (bool) $pending['remember']);
+    }
+
+    public function verifyOtpChallenge(Request $request, OtpService $otp)
+    {
+        $pending = $this->pendingChallenge($request);
+        if (! $pending) {
+            return redirect()->route('admin.login')->with('error', 'نشست تأیید دومرحله‌ای منقضی شده است؛ دوباره وارد شوید.');
+        }
+
+        $data = $request->validate(['code' => ['required', 'string', 'size:6']]);
+        $user = AdminUser::find($pending['id']);
+        $smsAvailable = $user && $user->two_factor_sms_enabled && $user->mobile && $user->mobile_verified_at;
+        $telegramAvailable = $user && $user->two_factor_telegram_enabled && $user->telegram_chat_id && $user->telegram_verified_at;
+        if (! $user || ! $user->isActive() || ! $user->two_factor_enabled || (! $smsAvailable && ! $telegramAvailable)) {
+            $request->session()->forget('admin_2fa');
+            return redirect()->route('admin.login')->withErrors(['username' => 'ورود ممکن نیست.']);
+        }
+
+        $otpMobile = $user->mobile ?: 'a'.base_convert((string) $user->id, 10, 36);
+        $ok = $otp->verify($otpMobile, MobileNumber::toLatinDigits($data['code']), 'admin_two_factor');
+        if (! $ok) {
+            $pending['tries']++;
+            if ($pending['tries'] >= self::CHALLENGE_MAX_TRIES) {
+                $request->session()->forget('admin_2fa');
+                return redirect()->route('admin.login')->with('error', 'تعداد تلاش‌های ناموفق زیاد بود؛ دوباره وارد شوید.');
+            }
+            $request->session()->put('admin_2fa', $pending);
+            return back()->with('two_factor_tab', 'otp')->withErrors(['otp_code' => 'کد واردشده نادرست یا منقضی شده است.']);
         }
 
         $request->session()->forget('admin_2fa');
