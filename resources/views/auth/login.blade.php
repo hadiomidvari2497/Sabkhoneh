@@ -4,7 +4,7 @@
 @if($step === 'code')
   <span class="fp-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.500-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg></span>
   <h1 class="h1">کد تأیید را وارد کنید</h1>
-  <p class="lead">کد ۶ رقمی از طریق <b>{{ $otpChannel === 'bale' ? 'بله' : 'پیامک' }}</b> برای شماره‌ی <b dir="ltr">{{ \\App\\Support\\Fa::digits($mobile) }}</b> ارسال شد.</p>
+  <p class="lead">کد ۶ رقمی از طریق <b>{{ $otpChannel === 'bale' ? 'بله' : 'پیامک' }}</b> برای شماره‌ی <b dir="ltr">{{ \App\Support\Fa::digits($mobile) }}</b> ارسال شد.</p>
   <form method="POST" action="{{ route('login.otp.verify') }}">@csrf
     <div class="field">
       <input class="otp" name="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="••••••" data-digits required>
