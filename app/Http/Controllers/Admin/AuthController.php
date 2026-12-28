@@ -60,12 +60,14 @@ class AuthController extends Controller
         }
 
         $user = AdminUser::find($pending['id']);
+        $telegramAvailable = $user && $user->isActive() && $user->two_factor_enabled
+            && $user->two_factor_telegram_enabled && $user->telegram_chat_id && $user->telegram_verified_at;
 
         return view('admin.two-factor', [
-            'smsAvailable' => $user && $user->isActive() && $user->two_factor_enabled
+            // When Telegram is active, SMS is an automatic fallback, not a separate user-selected channel.
+            'smsAvailable' => ! $telegramAvailable && $user && $user->isActive() && $user->two_factor_enabled
                 && $user->two_factor_sms_enabled && $user->mobile && $user->mobile_verified_at,
-            'telegramAvailable' => $user && $user->isActive() && $user->two_factor_enabled
-                && $user->two_factor_telegram_enabled && $user->telegram_chat_id && $user->telegram_verified_at,
+            'telegramAvailable' => $telegramAvailable,
             'maskedMobile' => $user?->mobile ? substr($user->mobile, 0, 4).'*****'.substr($user->mobile, -2) : null,
             'recoveryAvailable' => $user && count($user->two_factor_recovery_codes ?? []) > 0,
             'recoveryDelay' => max(0, (($pending['started_at'] ?? now()->timestamp) + 120) - now()->timestamp),
