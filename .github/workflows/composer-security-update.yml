@@ -1,3 +1,4 @@
+# Isolated security maintenance; does not touch the Telegram feature branch.
 name: Update Composer Security Fixes
 
 on:
