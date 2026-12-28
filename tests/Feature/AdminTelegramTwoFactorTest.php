@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\AdminUser;
+use App\Models\BaleConnection;
 use App\Services\Sms\SmsGateway;
 use App\Support\Totp;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -18,7 +19,7 @@ class AdminTelegramTwoFactorTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        config(['telegram.bot_token' => 'test-token']);
+        config(['telegram.bot_token' => 'test-token', 'bale.bot_token' => 'bale-test-token', 'bale.bot_username' => 'sabkhoneh_bot']);
         $this->gateway = new class implements SmsGateway {
             public array $sent = [];
             public function send(string $mobile, string $text, ?string $templateKey = null, array $templateVars = []): string
@@ -45,6 +46,60 @@ class AdminTelegramTwoFactorTest extends TestCase
             'telegram_chat_id' => '998877',
             'telegram_verified_at' => now(),
         ]);
+    }
+
+
+    public function test_admin_can_complete_two_factor_login_using_bale_when_account_is_linked(): void
+    {
+        $code = null;
+        Http::fake(['https://tapi.bale.ai/*' => function ($request) use (&$code) {
+            preg_match('/کد تأیید: (\d{6})/', (string) ($request->data()['text'] ?? ''), $matches);
+            $code = $matches[1] ?? null;
+
+            return Http::response(['ok' => true, 'result' => ['message_id' => 1]], 200);
+        }]);
+
+        $admin = $this->admin([
+            'two_factor_telegram_enabled' => false,
+            'telegram_chat_id' => null,
+            'telegram_verified_at' => null,
+        ]);
+        BaleConnection::create([
+            'connectable_type' => AdminUser::class,
+            'connectable_id' => $admin->id,
+            'chat_id' => 'bale-admin-chat-123',
+            'connected_at' => now(),
+        ]);
+
+        $this->post(route('admin.login.submit'), ['username' => $admin->username, 'password' => 'secret-pass-1'])
+            ->assertRedirect(route('admin.two-factor.challenge'));
+        $this->get(route('admin.two-factor.challenge'))->assertOk()
+            ->assertSee('پیامک، تلگرام یا بله')
+            ->assertSee('ارسال از طریق بله');
+        $this->post(route('admin.two-factor.bale.request'))->assertRedirect();
+        $this->assertNotNull($code);
+        Http::assertSent(fn ($request) => str_contains($request->url(), 'tapi.bale.ai')
+            && ($request->data()['chat_id'] ?? null) === 'bale-admin-chat-123');
+        $this->assertSame([], $this->gateway->sent);
+
+        $this->post(route('admin.two-factor.otp.verify'), ['code' => $code])
+            ->assertRedirect(route('admin.dashboard'));
+        $this->assertAuthenticatedAs($admin, 'admin');
+    }
+
+    public function test_admin_without_linked_bale_account_does_not_see_bale_login_option(): void
+    {
+        $admin = $this->admin([
+            'two_factor_telegram_enabled' => false,
+            'telegram_chat_id' => null,
+            'telegram_verified_at' => null,
+        ]);
+
+        $this->post(route('admin.login.submit'), ['username' => $admin->username, 'password' => 'secret-pass-1'])
+            ->assertRedirect(route('admin.two-factor.challenge'));
+        $this->get(route('admin.two-factor.challenge'))->assertOk()
+            ->assertDontSee('ارسال از طریق بله');
+        $this->post(route('admin.two-factor.bale.request'))->assertRedirect(route('admin.login'));
     }
 
     public function test_admin_can_complete_two_factor_login_using_telegram_without_mobile(): void
