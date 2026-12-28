@@ -13,19 +13,12 @@
       <span class="tab-symbol" aria-hidden="true">◈</span>
       <span><b>Authenticator</b><small>کد برنامه احراز هویت</small></span>
     </button>
-    @if($telegramAvailable)
-      <button class="two-factor-tab {{ session('two_factor_tab') === 'telegram' ? 'is-active' : '' }}" id="telegram-tab" type="button" role="tab" aria-selected="{{ session('two_factor_tab') === 'telegram' ? 'true' : 'false' }}" aria-controls="telegram-panel" data-tab="telegram">
-        <span class="tab-symbol" aria-hidden="true">➤</span>
-        <span><b>تلگرام</b><small>ارسال کد به ربات</small></span>
-      </button>
-    @endif
-    @if($smsAvailable)
-      <button class="two-factor-tab {{ session('two_factor_tab') === 'sms' ? 'is-active' : '' }}" id="sms-tab" type="button" role="tab" aria-selected="{{ session('two_factor_tab') === 'sms' ? 'true' : 'false' }}" aria-controls="sms-panel" data-tab="sms">
+    @if($smsAvailable || $telegramAvailable)
+      <button class="two-factor-tab {{ session('two_factor_tab') === 'otp' ? 'is-active' : '' }}" id="otp-tab" type="button" role="tab" aria-selected="{{ session('two_factor_tab') === 'otp' ? 'true' : 'false' }}" aria-controls="otp-panel" data-tab="otp">
         <span class="tab-symbol" aria-hidden="true">✉</span>
-        <span><b>پیامک</b><small>ارسال کد به موبایل</small></span>
+        <span><b>پیامک یا تلگرام</b><small>انتخاب روش ارسال کد</small></span>
       </button>
     @endif
-
   </div>
 
   <section class="two-factor-panel {{ session('two_factor_tab', 'authenticator') === 'authenticator' ? 'is-visible' : '' }}" id="authenticator-panel" role="tabpanel" aria-labelledby="authenticator-tab" data-panel="authenticator" {{ session('two_factor_tab', 'authenticator') === 'authenticator' ? '' : 'hidden' }}>
@@ -40,39 +33,28 @@
     </form>
   </section>
 
-  @if($smsAvailable)
-    <section class="two-factor-panel {{ session('two_factor_tab') === 'sms' ? 'is-visible' : '' }}" id="sms-panel" role="tabpanel" aria-labelledby="sms-tab" data-panel="sms" {{ session('two_factor_tab') === 'sms' ? '' : 'hidden' }}>
-      <div class="method-title"><span class="method-dot"></span><b>ورود با کد پیامکی</b></div>
-      <p class="method-description">کد یک‌بارمصرف برای شماره زیر ارسال می‌شود؛ اگر تلگرام هم فعال باشد، همان کد هم‌زمان به هر دو مسیر می‌رسد.</p>
-      <div class="masked-mobile" dir="ltr"><span aria-hidden="true">✉</span>{{ $maskedMobile }}</div>
-      <form method="POST" action="{{ route('admin.two-factor.sms.request') }}">@csrf
-        <button class="btn btn-outline" type="submit">ارسال کد به تلگرام و پیامک</button>
-      </form>
-      <div class="sms-code-divider"><span>پس از دریافت پیامک</span></div>
-      <form method="POST" action="{{ route('admin.two-factor.sms.verify') }}">@csrf
-        <div class="field">
-          <input class="otp" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="کد پیامکی ۶ رقمی" data-digits required>
-          @error('code')<div class="err">{{ $message }}</div>@enderror
-        </div>
-        <button class="btn" type="submit">تأیید پیامک و ورود</button>
-      </form>
-    </section>
-  @endif
-
-  @if($telegramAvailable)
-    <section class="two-factor-panel {{ session('two_factor_tab') === 'telegram' ? 'is-visible' : '' }}" id="telegram-panel" role="tabpanel" aria-labelledby="telegram-tab" data-panel="telegram" {{ session('two_factor_tab') === 'telegram' ? '' : 'hidden' }}>
-      <div class="method-title"><span class="method-dot"></span><b>ورود با کد تلگرام</b></div>
-      <p class="method-description">یک کد یکسان به‌صورت هم‌زمان از طریق تلگرام و پیامک ارسال می‌شود. می‌توانی کد دریافتی از هرکدام را وارد کنی.</p>
-      <form method="POST" action="{{ route('admin.two-factor.telegram.request') }}">@csrf
-        <button class="btn btn-outline" type="submit">ارسال کد به تلگرام و پیامک</button>
-      </form>
+  @if($smsAvailable || $telegramAvailable)
+    <section class="two-factor-panel {{ session('two_factor_tab') === 'otp' ? 'is-visible' : '' }}" id="otp-panel" role="tabpanel" aria-labelledby="otp-tab" data-panel="otp" {{ session('two_factor_tab') === 'otp' ? '' : 'hidden' }}>
+      <div class="method-title"><span class="method-dot"></span><b>ارسال کد یک‌بارمصرف</b></div>
+      <p class="method-description">یکی از روش‌های زیر را انتخاب کن. کد فقط از همان روشی که روی دکمه‌اش می‌زنی ارسال می‌شود.</p>
+      @if($smsAvailable)
+        <div class="masked-mobile" dir="ltr"><span aria-hidden="true">✉</span>{{ $maskedMobile }}</div>
+        <form method="POST" action="{{ route('admin.two-factor.sms.request') }}">@csrf
+          <button class="btn btn-outline" type="submit">ارسال از طریق پیامک</button>
+        </form>
+      @endif
+      @if($telegramAvailable)
+        <form method="POST" action="{{ route('admin.two-factor.telegram.request') }}">@csrf
+          <button class="btn btn-outline" type="submit">ارسال از طریق تلگرام</button>
+        </form>
+      @endif
       <div class="sms-code-divider"><span>پس از دریافت کد</span></div>
-      <form method="POST" action="{{ route('admin.two-factor.telegram.verify') }}">@csrf
+      <form method="POST" action="{{ route('admin.two-factor.otp.verify') }}">@csrf
         <div class="field">
           <input class="otp" name="code" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="کد ۶ رقمی" data-digits required>
-          @error('telegram_code')<div class="err">{{ $message }}</div>@enderror
+          @error('otp_code')<div class="err">{{ $message }}</div>@enderror
         </div>
-        <button class="btn" type="submit">تأیید و ورود</button>
+        <button class="btn" type="submit">تأیید کد و ورود</button>
       </form>
     </section>
   @endif
@@ -104,7 +86,7 @@
 .two-factor-icon{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 14px;border-radius:18px;background:rgba(28,79,74,.09);color:#1c4f4a;font-size:27px}
 .two-factor-heading .h1{margin:0 0 9px}
 .two-factor-heading .lead{margin:0;line-height:1.9}
-.two-factor-tabs{display:grid;grid-template-columns:repeat({{ 1 + (int) $smsAvailable + (int) $telegramAvailable }},minmax(0,1fr));gap:9px;padding:6px;background:#f1f5f4;border:1px solid #e3ebe8;border-radius:16px;margin-bottom:18px}
+.two-factor-tabs{display:grid;grid-template-columns:repeat({{ 1 + (int) ($smsAvailable || $telegramAvailable) }},minmax(0,1fr));gap:9px;padding:6px;background:#f1f5f4;border:1px solid #e3ebe8;border-radius:16px;margin-bottom:18px}
 .two-factor-tab{display:flex;align-items:center;justify-content:center;gap:10px;min-height:68px;padding:10px 8px;border:1px solid transparent;border-radius:12px;background:transparent;color:#60716e;cursor:pointer;font:inherit;text-align:right;transition:background .25s ease,border-color .25s ease,box-shadow .25s ease,color .25s ease}
 .two-factor-tab b,.two-factor-tab small{display:block}
 .two-factor-tab b{font-size:13px;font-weight:800}
