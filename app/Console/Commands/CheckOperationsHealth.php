@@ -6,6 +6,7 @@ use App\Models\OperationsHealthCheck;
 use App\Models\BackupRun;
 use App\Models\AdminUser;
 use App\Services\Payments\PaymentGatewayRegistry;
+use App\Services\AdminTelegramService;
 use App\Models\OperationsSetting;
 use App\Models\SmsLog;
 use App\Models\SmsProvider;
@@ -23,7 +24,7 @@ class CheckOperationsHealth extends Command
     protected $signature = 'borjik:health-check';
     protected $description = 'Record health checks and send SMS on incidents or recovery';
 
-    public function handle(): int
+    public function handle(AdminTelegramService $telegram): int
     {
         $settingsModel = OperationsSetting::current();
         $settings = $settingsModel->values();
@@ -204,7 +205,7 @@ class CheckOperationsHealth extends Command
             ->filter(fn ($check) => ($check['status'] ?? 'unknown') !== 'ok')
             ->map(fn ($check, $key) => $key.':'.$check['status'])->all();
         $issuesChanged = $previous && $issueState !== $previousIssueState;
-        if ($settings['alert_enabled'] && $settings['alert_mobile'] && (($issuesChanged) || (! $previous && $needsAttention))) {
+        if ($settings['alert_enabled'] && ($settings['alert_mobile'] || $telegram->hasSuperAdminRecipients()) && (($issuesChanged) || (! $previous && $needsAttention))) {
             if ($needsAttention) {
                 $issueNames = collect($checks)->filter(fn ($check) => ($check['status'] ?? 'unknown') !== 'ok')
                     ->pluck('name')->implode('، ');
@@ -217,7 +218,7 @@ class CheckOperationsHealth extends Command
                 // This template has no placeholders; keep the argument list non-empty so the gateway sends an empty pattern value.
                 $templateVars = [''];
             }
-            $this->sendAlert((string) $settings['alert_mobile'], $message, $templateKey, $templateVars);
+            $this->sendAlert($telegram, filled($settings['alert_mobile'] ?? null) ? (string) $settings['alert_mobile'] : null, $message, $templateKey, $templateVars);
         }
 
         $this->info('Health check '.$status.'; record #'.$record->id);
@@ -236,8 +237,16 @@ class CheckOperationsHealth extends Command
         }
     }
 
-    private function sendAlert(string $mobile, string $message, string $templateKey, array $templateVars = []): void
+    private function sendAlert(AdminTelegramService $telegram, ?string $mobile, string $message, string $templateKey, array $templateVars = []): void
     {
+        // هشدارهای مدیریت اصلی ابتدا به تلگرام می‌روند؛ پیامک فقط در صورت شکست/نبود گیرنده تلگرام استفاده می‌شود.
+        if ($telegram->sendToSuperAdmins($message)) {
+            return;
+        }
+        if (! $mobile) {
+            return;
+        }
+
         $provider = SmsProvider::current();
         $log = SmsLog::create(['mobile' => $mobile, 'template_key' => $templateKey, 'body' => $message, 'status' => 'queued', 'gateway' => $provider?->name ?? config('sms.driver', 'log')]);
         try {
