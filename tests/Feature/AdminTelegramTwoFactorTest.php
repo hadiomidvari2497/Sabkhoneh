@@ -59,7 +59,7 @@ class AdminTelegramTwoFactorTest extends TestCase
         $admin = $this->admin();
         $this->post(route('admin.login.submit'), ['username' => $admin->username, 'password' => 'secret-pass-1'])
             ->assertRedirect(route('admin.two-factor.challenge'));
-        $this->get(route('admin.two-factor.challenge'))->assertOk()->assertSee('تلگرام');
+        $this->get(route('admin.two-factor.challenge'))->assertOk()->assertSee('تلگرام')->assertDontSee('ارسال کد پیامکی');
         $this->post(route('admin.two-factor.telegram.request'))->assertRedirect();
         $this->assertNotNull($code);
         $this->post(route('admin.two-factor.telegram.verify'), ['code' => $code])
