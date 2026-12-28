@@ -6,6 +6,7 @@ use App\Exceptions\OtpException;
 use App\Http\Controllers\Controller;
 use App\Models\AdminUser;
 use App\Services\Auth\OtpService;
+use App\Services\AdminTelegramService;
 use App\Support\MobileNumber;
 use App\Support\Totp;
 use Illuminate\Http\Request;
@@ -19,9 +20,52 @@ class AccountController extends Controller
         return Auth::guard('admin')->user();
     }
 
-    public function show()
+    public function show(AdminTelegramService $telegram)
     {
-        return view('admin.account.show', ['me' => $this->me()]);
+        return view('admin.account.show', ['me' => $this->me(), 'telegramConfigured' => $telegram->configured()]);
+    }
+
+    public function connectTelegram(AdminTelegramService $telegram)
+    {
+        try {
+            $link = $telegram->createLink($this->me());
+        } catch (\Throwable $exception) {
+            report($exception);
+            return back()->withErrors(['telegram' => 'ساخت لینک اتصال تلگرام ممکن نشد. توکن ربات و دسترسی اینترنت سرور را بررسی کنید.']);
+        }
+
+        return redirect()->route('admin.account')->with('telegram_link', $link)->with('status', 'لینک اتصال ساخته شد؛ آن را باز کنید و در ربات Start را بزنید. سپس اتصال را تأیید کنید.');
+    }
+
+    public function completeTelegram(AdminTelegramService $telegram)
+    {
+        try {
+            if (! $telegram->completeLink($this->me())) {
+                return back()->withErrors(['telegram' => 'پیام Start با لینک معتبر پیدا نشد. ابتدا لینک اتصال را باز کنید، در ربات Start را بزنید و دوباره تلاش کنید.']);
+            }
+        } catch (\Throwable $exception) {
+            report($exception);
+            return back()->withErrors(['telegram' => 'بررسی پیام تلگرام ناموفق بود. توکن ربات و تنظیمات دریافت پیام را بررسی کنید.']);
+        }
+
+        return redirect()->route('admin.account')->with('status', 'حساب تلگرام با موفقیت متصل شد.');
+    }
+
+    public function toggleTelegramTwoFactor(Request $request)
+    {
+        $data = $request->validate(['enabled' => ['required', 'boolean']]);
+        $me = $this->me();
+        if ($data['enabled'] && (! $me->two_factor_enabled || ! $me->two_factor_secret || ! $me->telegram_chat_id || ! $me->telegram_verified_at)) {
+            return back()->withErrors(['telegram_two_factor' => 'ابتدا تأیید دومرحله‌ای و اتصال حساب تلگرام را کامل کنید.']);
+        }
+        $me->forceFill(['two_factor_telegram_enabled' => (bool) $data['enabled']])->save();
+        return redirect()->route('admin.account')->with('status', 'تنظیم ورود تلگرامی ذخیره شد.');
+    }
+
+    public function disconnectTelegram()
+    {
+        $this->me()->forceFill(['telegram_chat_id' => null, 'telegram_verified_at' => null, 'two_factor_telegram_enabled' => false])->save();
+        return redirect()->route('admin.account')->with('status', 'اتصال تلگرام قطع شد.');
     }
 
     public function password(Request $request)
