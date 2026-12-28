@@ -1,19 +1,19 @@
 <?php
 
-namespace App\Http\Controllers\Auth;
+namespace App\\Http\\Controllers\\Auth;
 
-use App\Exceptions\InvitationException;
-use App\Exceptions\OtpException;
-use App\Http\Controllers\Controller;
-use App\Models\SiteSetting;
-use App\Models\User;
-use App\Services\Auth\InvitationService;
-use App\Services\Auth\LoginDestinationService;
-use App\Services\Auth\PostLoginRedirect;
-use App\Services\Auth\OtpService;
-use App\Support\MobileNumber;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
+use App\\Exceptions\\InvitationException;
+use App\\Exceptions\\OtpException;
+use App\\Http\\Controllers\\Controller;
+use App\\Models\\SiteSetting;
+use App\\Models\\User;
+use App\\Services\\Auth\\InvitationService;
+use App\\Services\\Auth\\LoginDestinationService;
+use App\\Services\\Auth\\PostLoginRedirect;
+use App\\Services\\Auth\\OtpService;
+use App\\Support\\MobileNumber;
+use Illuminate\\Http\\Request;
+use Illuminate\\Support\\Facades\\Auth;
 
 class OtpLoginController extends Controller
 {
@@ -28,6 +28,7 @@ class OtpLoginController extends Controller
         return view('auth.login', [
             'step' => $pending ? 'code' : 'mobile',
             'mobile' => $request->session()->get('otp_mobile'),
+            'otpChannel' => $request->session()->get('otp_channel', 'sms'),
             'otpEnabled' => $otp,
             'passwordEnabled' => $pw,
         ]);
@@ -60,11 +61,16 @@ class OtpLoginController extends Controller
             return back()->withErrors(['mobile' => 'شماره‌ی موبایل معتبر نیست.'])->withInput();
         }
 
+        $channel = $request->input('channel', 'sms');
+        if (! in_array($channel, ['sms', 'bale'], true)) {
+            return back()->withErrors(['mobile' => 'روش ارسال کد معتبر نیست.'])->withInput();
+        }
+
         if (! $this->otpAllowed($mobile, $request->input('invite'))) {
             return back()->withErrors(['mobile' => 'ورود با کد پیامکی در حال حاضر غیرفعال است.'])->withInput();
         }
 
-        $user = User::where('mobile', $mobile)->first();
+        $user = User::query()->with('baleConnection')->where('mobile', $mobile)->first();
 
         if ($user && $user->status === 'inactive') {
             return back()->withErrors(['mobile' => 'حساب این شماره غیرفعال است.']);
@@ -73,14 +79,18 @@ class OtpLoginController extends Controller
         if ($user?->two_factor_enabled && SiteSetting::passwordLoginEnabled()) {
             return back()->withErrors(['mobile' => 'برای این حساب ورود با رمز عبور و کد تأیید دومرحله‌ای لازم است.']);
         }
+        if ($channel === 'bale' && ! $user?->baleConnection?->chat_id) {
+            return back()->withErrors(['mobile' => 'برای دریافت کد از طریق بله، ابتدا باید حساب بله به حساب صابخونه متصل شده باشد.'])->withInput();
+        }
 
         try {
-            $otp->issue($mobile, 'login', $user?->id);
+            $otp->issue($mobile, 'login', $user?->id, $channel);
         } catch (OtpException $e) {
             return back()->withErrors(['mobile' => $e->getMessage()])->withInput();
         }
 
         $request->session()->put('otp_mobile', $mobile);
+        $request->session()->put('otp_channel', $channel);
         if ($request->filled('invite')) {
             $request->session()->put('invite_token', $request->string('invite')->toString());
         }
@@ -94,12 +104,12 @@ class OtpLoginController extends Controller
         $code = MobileNumber::toLatinDigits((string) $request->input('code'));
 
         if ($mobile && ! $this->otpAllowed($mobile, $request->session()->get('invite_token'))) {
-            $request->session()->forget(['otp_mobile', 'invite_token']);
+            $request->session()->forget(['otp_mobile', 'otp_channel', 'invite_token']);
 
             return redirect()->route('login')->withErrors(['mobile' => 'ورود با کد پیامکی در حال حاضر غیرفعال است.']);
         }
 
-        if (! $mobile || ! preg_match('/^\d{6}$/', $code) || ! $otp->verify($mobile, $code, 'login')) {
+        if (! $mobile || ! preg_match('/^\\d{6}$/', $code) || ! $otp->verify($mobile, $code, 'login')) {
             return back()->withErrors(['code' => 'کد واردشده نادرست یا منقضی است.']);
         }
 
@@ -111,7 +121,7 @@ class OtpLoginController extends Controller
         ])->save();
 
         $inviteToken = $request->session()->pull('invite_token');
-        $request->session()->forget('otp_mobile');
+        $request->session()->forget(['otp_mobile', 'otp_channel']);
 
         Auth::login($user);
         $request->session()->regenerate();
@@ -121,7 +131,7 @@ class OtpLoginController extends Controller
         if ($inviteToken) {
             try {
                 $invitation = $invitations->accept($inviteToken, $user);
-                $membershipId = \Illuminate\Support\Facades\DB::table('building_user_roles')
+                $membershipId = \\Illuminate\\Support\\Facades\\DB::table('building_user_roles')
                     ->where('user_id', $user->id)->where('building_id', $invitation->building_id)
                     ->where('role_id', $invitation->role_id)->where('status', 'active')->value('id');
                 if ($membershipId) {
@@ -148,7 +158,7 @@ class OtpLoginController extends Controller
     /** برگشت به مرحله‌ی ورود شماره (ویرایش موبایل). */
     public function reset(Request $request)
     {
-        $request->session()->forget('otp_mobile');
+        $request->session()->forget(['otp_mobile', 'otp_channel']);
         $fromMarket = app(PostLoginRedirect::class)->originOf($request) === PostLoginRedirect::MARKET;
 
         return redirect()->route('login', $fromMarket ? ['from' => PostLoginRedirect::MARKET] : []);
