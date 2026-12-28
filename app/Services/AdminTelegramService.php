@@ -111,17 +111,6 @@ class AdminTelegramService
         }
 
         $code = (string) random_int(100000, 999999);
-        DB::transaction(function () use ($mobile, $purpose, $code) {
-            LoginOtp::where('mobile', $mobile)->where('purpose', $purpose)->whereNull('used_at')->update(['used_at' => now()]);
-            LoginOtp::create([
-                'mobile' => $mobile,
-                'purpose' => $purpose,
-                'code_hash' => hash_hmac('sha256', "{$mobile}|{$purpose}|{$code}", (string) config('app.key')),
-                'attempts' => 0,
-                'expires_at' => now()->addSeconds(120),
-            ]);
-        });
-
         try {
             if ($channel === 'telegram') {
                 $this->sendMessage((string) $admin->telegram_chat_id, "صابخونه | کد ورود پنل مدیریت\n\nکد تأیید: {$code}\nاعتبار: ۲ دقیقه\nاگر شما درخواست ورود نداده‌اید، این پیام را نادیده بگیرید.");
@@ -137,6 +126,17 @@ class AdminTelegramService
                 ? 'ارسال کد از طریق تلگرام ناموفق بود. دوباره تلاش کنید یا روش پیامکی را انتخاب کنید.'
                 : 'ارسال کد از طریق پیامک ناموفق بود. دوباره تلاش کنید یا روش تلگرامی را انتخاب کنید.');
         }
+
+        DB::transaction(function () use ($mobile, $purpose, $code) {
+            LoginOtp::where('mobile', $mobile)->where('purpose', $purpose)->whereNull('used_at')->update(['used_at' => now()]);
+            LoginOtp::create([
+                'mobile' => $mobile,
+                'purpose' => $purpose,
+                'code_hash' => hash_hmac('sha256', "{$mobile}|{$purpose}|{$code}", (string) config('app.key')),
+                'attempts' => 0,
+                'expires_at' => now()->addSeconds(120),
+            ]);
+        });
 
         return $channel;
     }
