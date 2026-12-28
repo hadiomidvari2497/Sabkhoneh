@@ -63,6 +63,8 @@
         </form>
       </div>
     @endif
+    @include('notifications.channel-preferences')
+
     <div class="card profile-settings">
       <h2>امنیت حساب و تأیید دومرحله‌ای</h2>
       <p class="hint" style="margin-bottom:14px">با فعال‌کردن این قابلیت، پس از واردکردن رمز عبور باید کد برنامه احراز هویت یا کد پیامکی را نیز وارد کنید.</p>
