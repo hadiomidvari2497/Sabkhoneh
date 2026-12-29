@@ -111,4 +111,45 @@ class NotificationChannelPreferencesTest extends TestCase
         Http::assertSentCount(2);
     }
 
+
+    public function test_user_can_open_dedicated_notification_settings_and_save_preferences_there(): void
+    {
+        $user = User::create(['mobile' => '09123456783', 'status' => 'active']);
+
+        $this->actingAs($user)
+            ->get(route('profile.notification-channels.edit'))
+            ->assertOk()
+            ->assertSee('تنظیمات کانال دریافت اعلان‌ها')
+            ->assertSee('task_created');
+
+        $this->actingAs($user)
+            ->post(route('profile.notification-channels'), [
+                'channels' => ['task_created' => ['sms', 'bale']],
+            ])
+            ->assertRedirect(route('profile.notification-channels.edit'));
+
+        $this->assertSame(
+            ['sms', 'bale'],
+            app(NotificationChannelPreferences::class)->channels($user->fresh(), 'task_created')
+        );
+    }
+
+
+    public function test_admin_can_open_the_dedicated_notification_settings_page(): void
+    {
+        $admin = AdminUser::create([
+            'username' => 'notification-settings-admin',
+            'password' => 'secret-pass-1',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($admin, 'admin')
+            ->get(route('admin.account.notification-channels'))
+            ->assertOk()
+            ->assertSee('تنظیمات کانال دریافت اعلان‌ها')
+            ->assertSee('تلگرام')
+            ->assertSee('پیامک')
+            ->assertSee('بله');
+    }
+
 }

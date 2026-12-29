@@ -21,7 +21,7 @@
     @endif
   @endif
   @error('bale')<p class="e">{{ $message }}</p>@enderror
-  @include('notifications.channel-preferences')
+  <p style="margin-top:16px"><a class="btn sec" href="{{ route('admin.account.notification-channels') }}">تنظیمات کانال دریافت اعلان‌ها</a></p>
   <form method="POST" action="{{ route('admin.account.bale.test-notification') }}" style="margin-top:16px" data-confirm="یک اعلان آزمایشی به کانال‌های انتخاب‌شده همین حساب ارسال شود؟">
     @csrf
     <button class="btn" type="submit">ارسال آزمایشی اعلان</button>

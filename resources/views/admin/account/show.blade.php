@@ -5,6 +5,7 @@
   <div class="page-h"><h2>اتصال بازوی بله صابخونه</h2></div>
   <p style="line-height:1.9;margin:8px 0 12px">اتصال بله برای مدیر سایت، مستقل از تلگرام است.</p>
   <a class="btn" href="{{ route('admin.account.bale') }}">مدیریت اتصال بله</a>
+  <a class="btn sec" href="{{ route('admin.account.notification-channels') }}" style="margin-inline-start:8px">تنظیمات کانال اعلان‌ها</a>
 </div>
 <div class="card">
   <div class="page-h"><h2>تأیید دومرحله‌ای (۲FA)</h2></div>

@@ -3,7 +3,7 @@
 @section('content')
 <div class="card" style="max-width:760px;margin:0 auto">
   <h2 style="font-size:20px;font-weight:800">اتصال بازوی بله صابخونه</h2>
-  <p style="line-height:1.9;color:var(--muted)">اتصال کاملاً اختیاری است. با اتصال حساب بله، در مراحل بعد می‌توانید نوع اعلان‌هایی را که از این مسیر دریافت می‌کنید، جداگانه انتخاب کنید. پیامک فعلی شما بدون تغییر باقی می‌ماند.</p>
+  <p style="line-height:1.9;color:var(--muted)">اتصال حساب بله اختیاری است و فقط برای فعال‌کردن دریافت پیام‌ها از بازوی رسمی صابخونه استفاده می‌شود.</p>
   @if(!$baleConfigured)
     <p class="hint">بازوی بله هنوز در تنظیمات سرور فعال نشده است.</p>
   @elseif($connection)

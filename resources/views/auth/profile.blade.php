@@ -63,7 +63,11 @@
         </form>
       </div>
     @endif
-    @include('notifications.channel-preferences')
+    <div class="card profile-settings">
+      <h2>تنظیمات اعلان‌ها</h2>
+      <p class="hint" style="margin-bottom:12px">انتخاب کنید هر نوع اعلان از طریق پیامک، بله یا هر دو برای شما ارسال شود.</p>
+      <a class="btn" href="{{ route('profile.notification-channels.edit') }}">مدیریت تنظیمات اعلان‌ها</a>
+    </div>
 
     <div class="card profile-settings">
       <h2>امنیت حساب و تأیید دومرحله‌ای</h2>
