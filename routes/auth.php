@@ -7,6 +7,8 @@ use App\Http\Controllers\Auth\ProfileController;
 use App\Http\Controllers\Auth\TwoFactorController;
 use App\Http\Controllers\Auth\BaleConnectionController;
 use App\Http\Controllers\NotificationChannelPreferencesController;
+use App\Http\Middleware\EnsureAdminTwoFactor;
+use App\Http\Middleware\RecordAdminActivity;
 use Illuminate\Support\Facades\Route;
 
 // مهمان
