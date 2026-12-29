@@ -36,12 +36,17 @@ Route::middleware('auth')->group(function () {
     Route::get('/profile/bale', [BaleConnectionController::class, 'show'])->name('profile.bale');
     Route::post('/profile/bale/connect', [BaleConnectionController::class, 'connect'])->middleware('throttle:10,1')->name('profile.bale.connect');
     Route::delete('/profile/bale', [BaleConnectionController::class, 'disconnect'])->name('profile.bale.disconnect');
+    Route::get('/profile/notification-channels', [NotificationChannelPreferencesController::class, 'showUser'])->name('profile.notification-channels.edit');
     Route::post('/profile/notification-channels', [NotificationChannelPreferencesController::class, 'user'])->name('profile.notification-channels');
     Route::post('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::post('/profile/login-destination', [ProfileController::class, 'updateLoginDestination'])->name('profile.login-destination');
     Route::get('/profile/two-factor', [TwoFactorController::class, 'setup'])->name('profile.two-factor');
     Route::post('/profile/two-factor', [TwoFactorController::class, 'confirm'])->name('profile.two-factor.confirm');
     Route::delete('/profile/two-factor', [TwoFactorController::class, 'disable'])->name('profile.two-factor.disable');
+});
+
+Route::prefix('admin')->name('admin.')->middleware(['admin', EnsureAdminTwoFactor::class, RecordAdminActivity::class])->group(function () {
+    Route::get('/account/notification-channels', [NotificationChannelPreferencesController::class, 'showAdmin'])->name('account.notification-channels');
 });
 
 // دعوت عضو یا پرسنل (داخل ساختمان فعال)
