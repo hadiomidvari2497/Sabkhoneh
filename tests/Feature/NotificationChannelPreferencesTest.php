@@ -134,4 +134,22 @@ class NotificationChannelPreferencesTest extends TestCase
         );
     }
 
+
+    public function test_admin_can_open_the_dedicated_notification_settings_page(): void
+    {
+        $admin = AdminUser::create([
+            'username' => 'notification-settings-admin',
+            'password' => 'secret-pass-1',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($admin, 'admin')
+            ->get(route('admin.account.notification-channels'))
+            ->assertOk()
+            ->assertSee('تنظیمات کانال دریافت اعلان‌ها')
+            ->assertSee('تلگرام')
+            ->assertSee('پیامک')
+            ->assertSee('بله');
+    }
+
 }
