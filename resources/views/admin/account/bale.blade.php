@@ -22,12 +22,6 @@
   @endif
   @error('bale')<p class="e">{{ $message }}</p>@enderror
   <p style="margin-top:16px"><a class="btn sec" href="{{ route('admin.account.notification-channels') }}">تنظیمات کانال دریافت اعلان‌ها</a></p>
-  <form method="POST" action="{{ route('admin.account.bale.test-notification') }}" style="margin-top:16px" data-confirm="یک اعلان آزمایشی به کانال‌های انتخاب‌شده همین حساب ارسال شود؟">
-    @csrf
-    <button class="btn" type="submit">ارسال آزمایشی اعلان</button>
-    <p class="muted" style="margin-top:8px">پیام آزمایشی فقط برای همین حساب مدیریت و از طریق کانال‌های انتخاب‌شده ارسال می‌شود.</p>
-  </form>
-  @error('notification_test')<p class="e">{{ $message }}</p>@enderror
   <p style="margin-top:18px"><a href="{{ route('admin.account') }}">بازگشت به حساب من</a></p>
 </div>
 @endsection

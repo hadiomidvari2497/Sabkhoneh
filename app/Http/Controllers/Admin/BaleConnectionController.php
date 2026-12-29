@@ -27,14 +27,14 @@ class BaleConnectionController extends Controller
         $admin = Auth::guard('admin')->user();
         try {
             if (! $notifications->sendTestToAdmin($admin)) {
-                return back()->withErrors(['notification_test' => 'ارسال اعلان آزمایشی از هیچ‌کدام از کانال‌های انتخاب‌شده موفق نبود. اتصال و تأیید کانال‌ها را بررسی کنید.']);
+                return redirect()->route('admin.account.notification-channels')->withErrors(['notification_test' => 'ارسال اعلان آزمایشی از هیچ‌کدام از کانال‌های انتخاب‌شده موفق نبود. اتصال و تأیید کانال‌ها را بررسی کنید.']);
             }
         } catch (Throwable $e) {
             report($e);
-            return back()->withErrors(['notification_test' => 'ارسال اعلان آزمایشی ناموفق بود. تنظیمات کانال‌ها را بررسی کنید.']);
+            return redirect()->route('admin.account.notification-channels')->withErrors(['notification_test' => 'ارسال اعلان آزمایشی ناموفق بود. تنظیمات کانال‌ها را بررسی کنید.']);
         }
 
-        return back()->with('status', 'اعلان آزمایشی از کانال‌های انتخاب‌شده ارسال شد.');
+        return redirect()->route('admin.account.notification-channels')->with('status', 'اعلان آزمایشی از کانال‌های انتخاب‌شده ارسال شد.');
     }
 
     public function disconnect(BaleBotService $bale)

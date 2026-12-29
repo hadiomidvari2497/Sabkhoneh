@@ -149,7 +149,32 @@ class NotificationChannelPreferencesTest extends TestCase
             ->assertSee('تنظیمات کانال دریافت اعلان‌ها')
             ->assertSee('تلگرام')
             ->assertSee('پیامک')
-            ->assertSee('بله');
+            ->assertSee('بله')
+            ->assertSee('ارسال اعلان آزمایشی')
+            ->assertSee(route('admin.account.notification-channels.test'), false);
+
+        $this->actingAs($admin, 'admin')
+            ->get(route('admin.account.bale'))
+            ->assertOk()
+            ->assertDontSee('ارسال آزمایشی اعلان');
+    }
+
+    public function test_admin_test_notification_action_redirects_to_notification_settings_page(): void
+    {
+        $admin = AdminUser::create([
+            'username' => 'notification-test-admin',
+            'password' => 'secret-pass-1',
+            'status' => 'active',
+            'is_super' => true,
+            'telegram_chat_id' => 'telegram-chat-789',
+            'telegram_verified_at' => now(),
+            'notification_channels' => ['admin_alert' => ['telegram']],
+        ]);
+
+        $this->actingAs($admin, 'admin')
+            ->post(route('admin.account.notification-channels.test'))
+            ->assertRedirect(route('admin.account.notification-channels'))
+            ->assertSessionHas('status');
     }
 
 }
