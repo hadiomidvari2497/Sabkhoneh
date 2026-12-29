@@ -16,4 +16,16 @@
 </div>
 
 @include('notifications.channel-preferences')
+
+@if($isAdmin)
+  <div class="card" style="margin-top:18px">
+    <div class="page-h"><h2>ارسال اعلان آزمایشی</h2></div>
+    <p class="muted" style="line-height:1.9;margin:8px 0 14px">برای بررسی عملکرد کانال‌های انتخاب‌شده، یک پیام آزمایشی فقط به حساب مدیریت فعلی ارسال می‌شود. این بخش مستقل از تنظیمات اتصال ربات بله است.</p>
+    <form method="POST" action="{{ route('admin.account.notification-channels.test') }}" data-confirm="یک اعلان آزمایشی به کانال‌های انتخاب‌شده همین حساب ارسال شود؟">
+      @csrf
+      <button class="btn" type="submit">ارسال آزمایشی اعلان</button>
+    </form>
+    @error('notification_test')<p class="e" style="margin-top:10px">{{ $message }}</p>@enderror
+  </div>
+@endif
 @endsection
