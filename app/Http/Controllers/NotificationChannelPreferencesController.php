@@ -27,7 +27,7 @@ class NotificationChannelPreferencesController extends Controller
         return view('notifications.settings', [
             'channelPreferences' => $preferences->for($account),
             'channelTemplateLabels' => NotificationChannelPreferences::ADMIN_TEMPLATES,
-            'preferencesRoute' => route('admin.account.bale.preferences'),
+            'preferencesRoute' => route('admin.account.notification-channels.update'),
             'isAdmin' => true,
         ]);
     }
