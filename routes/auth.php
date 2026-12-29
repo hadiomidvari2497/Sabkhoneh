@@ -47,6 +47,7 @@ Route::middleware('auth')->group(function () {
 
 Route::prefix('admin')->name('admin.')->middleware(['admin', EnsureAdminTwoFactor::class, RecordAdminActivity::class])->group(function () {
     Route::get('/account/notification-channels', [NotificationChannelPreferencesController::class, 'showAdmin'])->name('account.notification-channels');
+    Route::post('/account/notification-channels', [NotificationChannelPreferencesController::class, 'admin'])->name('account.notification-channels.update');
 });
 
 // دعوت عضو یا پرسنل (داخل ساختمان فعال)
